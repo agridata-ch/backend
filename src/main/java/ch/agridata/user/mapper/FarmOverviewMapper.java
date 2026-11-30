@@ -4,6 +4,7 @@ import ch.agridata.agis.dto.AgisAddressInformationType;
 import ch.agridata.agis.dto.AgisFarmType;
 import ch.agridata.agis.dto.AgisMailAddressType;
 import ch.agridata.agis.dto.AgisOrganisationMailAddressInfoType;
+import ch.agridata.tvd.dto.TvdLegalUnitDto;
 import ch.agridata.user.dto.AddressDto;
 import ch.agridata.user.dto.CompanyDto;
 import ch.agridata.user.dto.FarmDto;
@@ -19,15 +20,18 @@ import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 
 /**
- * MapStruct mapper for converting AGIS register data into the company, farm and address DTOs of the farm overview.
+ * MapStruct mapper for converting AGIS register data and TVD legal units into the company, farm and address DTOs of the farm overview.
  *
- * @CommentLastReviewed 2026-11-23
+ * @CommentLastReviewed 2026-12-01
  */
 @Mapper(componentModel = "jakarta", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface FarmOverviewMapper {
 
   @Mapping(target = "address", source = "postalAddress.addressInformation")
   CompanyDto toCompanyDto(String uid, String name, @Nullable AgisMailAddressType postalAddress);
+
+  @Mapping(target = "name", expression = "java(legalUnit.getDisplayName())")
+  CompanyDto toCompanyDto(TvdLegalUnitDto legalUnit);
 
   @Mapping(target = "bur", source = "ber")
   @Mapping(target = "farmTypeCode", source = "farmType", qualifiedByName = "toFarmType")
@@ -38,6 +42,10 @@ public interface FarmOverviewMapper {
   @Mapping(target = "postOfficeBox", source = ".", qualifiedByName = "toPostOfficeBox")
   @Mapping(target = "zipCode", source = ".", qualifiedByName = "toZipCode")
   AddressDto toAddressDto(AgisAddressInformationType address);
+
+  @Mapping(target = "addressLine", source = "attentionOfAddressLine")
+  @Mapping(target = "postOfficeBox", source = ".", qualifiedByName = "toPostOfficeBox")
+  AddressDto toAddressDto(TvdLegalUnitDto.Address address);
 
   /**
    * Returns the organisation name, or the person's full name if the address belongs to a natural person.
@@ -57,6 +65,11 @@ public interface FarmOverviewMapper {
   @Named("toPostOfficeBox")
   default String toPostOfficeBox(AgisAddressInformationType address) {
     return joinNonNull(address.getPostOfficeBoxText(), Objects.toString(address.getPostOfficeBoxNumber(), null));
+  }
+
+  @Named("toPostOfficeBox")
+  default String toPostOfficeBox(TvdLegalUnitDto.Address address) {
+    return joinNonNull(address.postOfficeBoxText(), Objects.toString(address.postOfficeBoxNumber(), null));
   }
 
   @Named("toZipCode")
