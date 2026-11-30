@@ -26,48 +26,50 @@ class ConsentRequestsOfDataRequestConsumerFundamentalViewTest {
 
   @Test
   void givenConsumer_whenRequestingConsentRequestsOfOwnDataRequest_thenAllConsentRequestsReturned() {
-    // BIO_SUISSE_01 belongs to the CONSUMER_BIO_SUISSE test user and has 4 consent requests.
+    // BK68 belongs to the CONSUMER_BIO_SUISSE test user and has 6 consent requests.
     PageResponseDto<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01 + "/consent-requests")
+        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.BK68 + "/consent-requests")
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
 
     var expectedItems = consentRequestFundamentalViewRepository.findByIds(List.of(
-            ConsentRequest.BIO_SUISSE_01_CHE101000001.uuid(),
-            ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid(),
-            ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid(),
-            ConsentRequest.BIO_SUISSE_01_CHE102000002.uuid())).stream()
+            ConsentRequest.BK68_CHE101000001.uuid(),
+            ConsentRequest.BK68_CHE102000001.uuid(),
+            ConsentRequest.BK68_CHE102000002.uuid(),
+            ConsentRequest.BK68_CHE103000001.uuid(),
+            ConsentRequest.BK68_CHE103000002.uuid(),
+            ConsentRequest.BK68_CHE104000002.uuid())).stream()
         .map(consentRequestMapper::toConsentRequestFundamentalViewDto)
         .toList();
 
     assertThat(response.items()).usingRecursiveComparison().ignoringCollectionOrder().isEqualTo(expectedItems);
-    assertThat(response.totalItems()).isEqualTo(4);
+    assertThat(response.totalItems()).isEqualTo(6);
     assertThat(response.currentPage()).isZero();
   }
 
   @Test
   void givenConsumer_whenRequestingConsentRequestsOfOwnDataRequest_thenTerminatedUidBurRelationExcluded() {
-    // BIO_SUISSE_01 also has a consent request with a terminated UID/BUR relation (uid_bur_relation_until set).
-    // The consumer must not see it, so only the 4 current consent requests are returned.
+    // EN31 has a consent request with a terminated UID/BUR relation (uid_bur_relation_until set).
+    // The consumer must not see it, so only the 14 current consent requests are returned.
     PageResponseDto<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01 + "/consent-requests")
+        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.EN31 + "/consent-requests")
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
 
     assertThat(response.items())
         .extracting(ConsentRequestFundamentalViewDto::id)
-        .doesNotContain(ConsentRequest.BIO_SUISSE_01_CHE101000001_99910006_TERMINATED.uuid());
-    assertThat(response.totalItems()).isEqualTo(4);
+        .doesNotContain(ConsentRequest.EN31_CHE101000001_A99910006.uuid());
+    assertThat(response.totalItems()).isEqualTo(14);
   }
 
   @Test
   void givenConsumer_whenFilteringByLastModifiedFromFarInFuture_thenEmptyResultReturned() {
-    // All test data has modifiedAt = NOW(), so a far-future filter must yield an empty result.
+    // All test data has modifiedAt <= NOW(), so a far-future filter must yield an empty result.
     PageResponseDto<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
         .queryParam("lastModifiedFrom", "9999-12-31T00:00:00")
-        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01 + "/consent-requests")
+        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.BK68 + "/consent-requests")
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
@@ -78,9 +80,9 @@ class ConsentRequestsOfDataRequestConsumerFundamentalViewTest {
 
   @Test
   void givenConsumer_whenRequestingDataRequestOfDifferentConsumer_thenNotFound() {
-    // IP_SUISSE_01 does not belong to the CONSUMER_BIO_SUISSE test user.
+    // SQ83 does not belong to the CONSUMER_BIO_SUISSE test user.
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.IP_SUISSE_01 + "/consent-requests")
+        .when().get(DataRequestController.PATH_V1 + "/" + TestDataIdentifiers.DataRequest.SQ83 + "/consent-requests")
         .then().statusCode(404);
   }
 }

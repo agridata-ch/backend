@@ -27,16 +27,18 @@ class ConsentRequestsOfDataRequestAndUidConsumerTest {
 
   @Test
   void givenConsumer_whenRequestingConsentRequestsOfOwnDataRequestAndUid_thenUidAndBurRowsReturned() {
-    // BIO_SUISSE_01 belongs to CONSUMER_BIO_SUISSE; producer CHE101000001 has a UID row and a BUR row.
+    // EN31 belongs to CONSUMER_BIO_SUISSE; producer CHE101000001 has a UID row and three current BUR rows.
     List<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.toString(), CHE101000001.name()))
+        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.EN31.toString(), CHE101000001.name()))
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
 
     var expectedItems = consentRequestFundamentalViewRepository.findByIds(List.of(
-            ConsentRequest.BIO_SUISSE_01_CHE101000001.uuid(),
-            ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid())).stream()
+            ConsentRequest.EN31_CHE101000001.uuid(),
+            ConsentRequest.EN31_CHE101000001_A99910002.uuid(),
+            ConsentRequest.EN31_CHE101000001_A99910003.uuid(),
+            ConsentRequest.EN31_CHE101000001_A99910004.uuid())).stream()
         .map(consentRequestMapper::toConsentRequestFundamentalViewDto)
         .toList();
 
@@ -45,9 +47,9 @@ class ConsentRequestsOfDataRequestAndUidConsumerTest {
 
   @Test
   void givenConsumer_whenRequestingConsentRequestsOfOwnDataRequestAndUid_thenTerminatedRelationRowExcluded() {
-    // CHE101000001 has a terminated BUR relation (uidBurRelationUntil set) under BIO_SUISSE_01 that must be hidden.
+    // CHE101000001 has a terminated BUR relation (uidBurRelationUntil set) under EN31 that must be hidden.
     List<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.toString(), CHE101000001.name()))
+        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.EN31.toString(), CHE101000001.name()))
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
@@ -55,20 +57,20 @@ class ConsentRequestsOfDataRequestAndUidConsumerTest {
     assertThat(response)
         .extracting(ConsentRequestFundamentalViewDto::id)
         .isNotEmpty()
-        .doesNotContain(ConsentRequest.BIO_SUISSE_01_CHE101000001_99910006_TERMINATED.uuid());
+        .doesNotContain(ConsentRequest.EN31_CHE101000001_A99910006.uuid());
   }
 
   @Test
   void givenConsumer_whenRequestingConsentRequestsOfOwnDataRequestAndUidWithoutBur_thenOnlyUidRowReturned() {
-    // Producer CHE102000001 has only a UID row under BIO_SUISSE_01.
+    // Producer CHE102000001 has only a UID row under BK68.
     List<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.toString(), CHE102000001.name()))
+        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.BK68.toString(), CHE102000001.name()))
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
 
     var expectedItems = consentRequestFundamentalViewRepository.findByIds(List.of(
-            ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid())).stream()
+            ConsentRequest.BK68_CHE102000001.uuid())).stream()
         .map(consentRequestMapper::toConsentRequestFundamentalViewDto)
         .toList();
 
@@ -78,7 +80,7 @@ class ConsentRequestsOfDataRequestAndUidConsumerTest {
   @Test
   void givenConsumer_whenRequestingOwnDataRequestAndUidWithoutConsentRequests_thenEmptyResultReturned() {
     List<ConsentRequestFundamentalViewDto> response = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.toString(), "CHE999999999"))
+        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.BK68.toString(), "CHE999999999"))
         .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
@@ -88,9 +90,9 @@ class ConsentRequestsOfDataRequestAndUidConsumerTest {
 
   @Test
   void givenConsumer_whenRequestingDataRequestOfDifferentConsumer_thenNotFound() {
-    // IP_SUISSE_01 does not belong to the CONSUMER_BIO_SUISSE test user.
+    // SQ83 does not belong to the CONSUMER_BIO_SUISSE test user.
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.IP_SUISSE_01.toString(), CHE101000001.name()))
+        .when().get(consentRequestsUrl(TestDataIdentifiers.DataRequest.SQ83.toString(), CHE101000001.name()))
         .then().statusCode(404);
   }
 

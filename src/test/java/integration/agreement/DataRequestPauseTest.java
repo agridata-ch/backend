@@ -46,37 +46,37 @@ class DataRequestPauseTest {
 
   @Test
   void givenActiveDataRequest_whenAdminPauses_thenStateIsPausedAndAuditLogged() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, ADMIN)
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.PAUSED, ADMIN)
         .then().statusCode(200)
         .body("stateCode", equalTo(DataRequestStateEnum.PAUSED.name()));
 
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
       assertThat(log.getEntityTypeCode()).isEqualTo(EntityTypeEnum.DATA_REQUEST.name());
-      assertThat(log.getEntityId()).isEqualTo(DataRequest.BIO_SUISSE_01.uuid());
+      assertThat(log.getEntityId()).isEqualTo(DataRequest.BK68.uuid());
       assertThat(log.getActionCode()).isEqualTo(ActionEnum.DATA_REQUEST_PAUSED.name());
     });
   }
 
   @Test
   void givenPausedDataRequest_whenAdminReactivates_thenStateIsActiveAndAuditLogged() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
 
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.ACTIVE, ADMIN)
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.ACTIVE, ADMIN)
         .then().statusCode(200)
         .body("stateCode", equalTo(DataRequestStateEnum.ACTIVE.name()));
 
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
       assertThat(log.getEntityTypeCode()).isEqualTo(EntityTypeEnum.DATA_REQUEST.name());
-      assertThat(log.getEntityId()).isEqualTo(DataRequest.BIO_SUISSE_01.uuid());
+      assertThat(log.getEntityId()).isEqualTo(DataRequest.BK68.uuid());
       assertThat(log.getActionCode()).isEqualTo(ActionEnum.DATA_REQUEST_REACTIVATED.name());
     });
   }
 
   @Test
   void givenPausedDataRequest_whenConsumerReactivates_thenRejected() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
 
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.ACTIVE, CONSUMER_BIO_SUISSE)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.ACTIVE, CONSUMER_BIO_SUISSE)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -84,7 +84,7 @@ class DataRequestPauseTest {
 
   @Test
   void givenActiveDataRequest_whenAdminReactivates_thenRejected() {
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.ACTIVE, ADMIN)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.ACTIVE, ADMIN)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -92,7 +92,7 @@ class DataRequestPauseTest {
 
   @Test
   void givenActiveDataRequest_whenConsumerPauses_thenRejected() {
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, CONSUMER_BIO_SUISSE)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.PAUSED, CONSUMER_BIO_SUISSE)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -100,9 +100,9 @@ class DataRequestPauseTest {
 
   @Test
   void givenPausedDataRequest_whenAdminPausesAgain_thenRejected() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
 
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, ADMIN)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.PAUSED, ADMIN)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -110,8 +110,8 @@ class DataRequestPauseTest {
 
   @Test
   void givenPausedDataRequest_whenProductRequested_thenForbiddenAndNoUpstreamCall() {
-    // CHE103000001 has granted consent only for BIO_SUISSE_02
-    setStatusAs(DataRequest.BIO_SUISSE_02.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
+    // CHE103000001 has granted consent for product 085e4b72 only via JP09
+    setStatusAs(DataRequest.JP09.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
 
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
         .pathParam("productId", DataProduct.UUID_085E4B72.uuid())
@@ -125,11 +125,10 @@ class DataRequestPauseTest {
 
   @Test
   void givenPausedDataRequest_whenProducerGrantsConsent_thenSucceeds() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.PAUSED, ADMIN).then().statusCode(200);
-
+    // RD46 is paused
     AuthTestUtils.requestAs(PRODUCER_B).contentType(ContentType.JSON)
         .body(String.format("\"%s\"", ConsentRequestStateEnum.GRANTED))
-        .when().put(ConsentRequestController.PATH + "/" + ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid() + "/status")
+        .when().put(ConsentRequestController.PATH + "/" + ConsentRequest.RD46_CHE102000001.uuid() + "/status")
         .then().statusCode(204);
   }
 }

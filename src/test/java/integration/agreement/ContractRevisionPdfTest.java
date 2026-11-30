@@ -3,12 +3,10 @@ package integration.agreement;
 import static ch.agridata.user.service.ImpersonationHeaderFilter.IMPERSONATION_HEADER;
 import static integration.agreement.DataRequestTestFactory.createReadyForSigningByConsumerDataRequestFor;
 import static integration.agreement.DataRequestTestFactory.createReadyForSigningByProviderDataRequest;
-import static integration.agreement.DataRequestTestFactory.signContractRevision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.agridata.agreement.controller.ContractRevisionController;
 import ch.agridata.agreement.dto.DataRequestDto;
-import ch.agridata.agreement.dto.SignatureSlotCodeEnum;
 import ch.agridata.user.controller.UserController;
 import integration.testutils.AuthTestUtils;
 import integration.testutils.TestDataIdentifiers;
@@ -112,7 +110,7 @@ class ContractRevisionPdfTest {
   @ParameterizedTest
   @EnumSource(ProducerAccess.class)
   void givenCurrentRevisionOfAggregatedDataRequest_whenGetPdfAsProducer_thenReturn200AndPdf(ProducerAccess access) {
-    DataRequestDto dataRequest = createReadyForSigningByConsumerDataRequestFor(TestUserEnum.CONSUMER_BLV_1);
+    DataRequestDto dataRequest = createActiveDataRequest();
     insertConsentRequest(dataRequest.id(), PRODUCER_UID, "OPENED");
     UUID revisionId = dataRequest.currentContractRevisionId();
 
@@ -132,7 +130,7 @@ class ContractRevisionPdfTest {
   @ParameterizedTest
   @EnumSource(ProducerAccess.class)
   void givenConsentRequestForSecondUidOfProducer_whenGetPdfAsProducer_thenReturn200(ProducerAccess access) {
-    DataRequestDto dataRequest = createReadyForSigningByConsumerDataRequestFor(TestUserEnum.CONSUMER_BLV_1);
+    DataRequestDto dataRequest = createActiveDataRequest();
     insertConsentRequest(dataRequest.id(), TestDataIdentifiers.Uid.CHE102000002.name(), "OPENED");
 
     access.requestAs(TestUserEnum.PRODUCER_B)
@@ -146,7 +144,7 @@ class ContractRevisionPdfTest {
   @ParameterizedTest
   @EnumSource(ProducerAccess.class)
   void givenRevisionWithoutConsentRequestOfProducer_whenGetPdfAsProducer_thenReturn404(ProducerAccess access) {
-    UUID revisionId = createReadyForSigningByConsumerDataRequestFor(TestUserEnum.CONSUMER_BLV_1).currentContractRevisionId();
+    UUID revisionId = createActiveDataRequest().currentContractRevisionId();
 
     access.requestAs(TestUserEnum.PRODUCER_A)
         .pathParam("id", revisionId)
@@ -158,7 +156,7 @@ class ContractRevisionPdfTest {
   @ParameterizedTest
   @EnumSource(ProducerAccess.class)
   void givenWithdrawnConsentRequestOfProducer_whenGetPdfAsProducer_thenReturn404(ProducerAccess access) {
-    DataRequestDto dataRequest = createReadyForSigningByConsumerDataRequestFor(TestUserEnum.CONSUMER_BLV_1);
+    DataRequestDto dataRequest = createActiveDataRequest();
     insertConsentRequest(dataRequest.id(), PRODUCER_UID, "WITHDRAWN");
 
     access.requestAs(TestUserEnum.PRODUCER_A)
@@ -172,7 +170,7 @@ class ContractRevisionPdfTest {
   @EnumSource(ProducerAccess.class)
   void givenConsentRequestOfOtherProducer_whenGetPdfAsProducer_thenReturn404(ProducerAccess access) {
     var otherProducerUid = TestDataIdentifiers.Uid.CHE102000001.name();
-    DataRequestDto dataRequest = createReadyForSigningByConsumerDataRequestFor(TestUserEnum.CONSUMER_BLV_1);
+    DataRequestDto dataRequest = createActiveDataRequest();
     insertConsentRequest(dataRequest.id(), otherProducerUid, "OPENED");
 
     access.requestAs(TestUserEnum.PRODUCER_A)
@@ -185,11 +183,9 @@ class ContractRevisionPdfTest {
   @ParameterizedTest
   @EnumSource(ProducerAccess.class)
   void givenOutdatedRevisionOfAggregatedDataRequest_whenGetPdfAsProducer_thenReturn404(ProducerAccess access) {
-    DataRequestDto initial = createReadyForSigningByConsumerDataRequestFor(TestUserEnum.CONSUMER_BLV_1);
-    UUID outdatedRevisionId = initial.currentContractRevisionId();
-    signContractRevision(outdatedRevisionId, TestUserEnum.CONSUMER_BLV_1, SignatureSlotCodeEnum.DATA_CONSUMER_01)
-        .then().statusCode(200);
-    insertConsentRequest(initial.id(), PRODUCER_UID, "OPENED");
+    DataRequestDto dataRequest = createActiveDataRequest();
+    UUID outdatedRevisionId = findOutdatedRevisionId(dataRequest);
+    insertConsentRequest(dataRequest.id(), PRODUCER_UID, "OPENED");
 
     access.requestAs(TestUserEnum.PRODUCER_A)
         .pathParam("id", outdatedRevisionId)
@@ -224,6 +220,27 @@ class ContractRevisionPdfTest {
         .when().get(UserController.PATH + "/user-info")
         .then()
         .statusCode(200);
+  }
+
+  /**
+   * Creates a data request that went through the whole signing process and was activated, as consent requests only exist for active
+   * data requests.
+   */
+  private static DataRequestDto createActiveDataRequest() {
+    return DataRequestTestFactory.createActiveDataRequest(TestUserEnum.CONSUMER_BLV_1, TestUserEnum.CONSUMER_BLV_2,
+        TestUserEnum.PROVIDER_1, TestUserEnum.PROVIDER_2);
+  }
+
+  /**
+   * Returns the first contract revision of the data request, which every signature has replaced by a newer one.
+   */
+  private UUID findOutdatedRevisionId(DataRequestDto dataRequest) {
+    UUID outdatedRevisionId = (UUID) entityManager.createNativeQuery(
+            "SELECT id FROM contract_revision WHERE data_request_id = :dataRequestId ORDER BY created_at LIMIT 1")
+        .setParameter("dataRequestId", dataRequest.id())
+        .getSingleResult();
+    assertThat(outdatedRevisionId).isNotEqualTo(dataRequest.currentContractRevisionId());
+    return outdatedRevisionId;
   }
 
   /**

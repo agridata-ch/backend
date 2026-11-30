@@ -1,16 +1,21 @@
 package integration.datatransferv2;
 
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003;
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE102000001;
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE102000002;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.BK68_CHE101000001;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.BK68_CHE102000001;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.BK68_CHE103000002;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.BK68_CHE104000002;
 import static integration.testutils.TestDataIdentifiers.DataProduct.UUID_C661EA48;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE101000001;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE102000001;
-import static integration.testutils.TestDataIdentifiers.Uid.CHE102000002;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE103000001;
+import static integration.testutils.TestDataIdentifiers.Uid.CHE103000002;
+import static integration.testutils.TestDataIdentifiers.Uid.CHE104000002;
+import static integration.testutils.TestDataIdentifiers.Uid.CHE105000001;
 import static integration.testutils.TestUserEnum.CONSUMER_BIO_SUISSE;
 import static integration.testutils.TestUserEnum.PRODUCER_A;
 import static integration.testutils.TestUserEnum.PRODUCER_B;
+import static integration.testutils.TestUserEnum.PRODUCER_C;
+import static integration.testutils.TestUserEnum.PRODUCER_D;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.agridata.agreement.controller.ConsentRequestController;
@@ -21,12 +26,18 @@ import ch.agridata.product.persistence.DataProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import integration.testutils.AuthTestUtils;
+import integration.testutils.TestDataIdentifiers.DataRequest;
 import integration.testutils.TestDataIdentifiers.Identifier;
+import integration.testutils.TestDataIdentifiers.Uid;
+import integration.testutils.TestUserEnum;
 import io.quarkiverse.wiremock.devservice.ConnectWireMock;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
+import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.flywaydb.core.Flyway;
@@ -38,16 +49,17 @@ import org.junit.jupiter.api.Test;
  * consent was granted or data has changed at the upstream provider.
  *
  * <p>Product under test: c661ea48 (R01 person data, UID_BASED_PRE_VALIDATION, AGIS change detection)
- * <p>Consumer: CONSUMER_BIO_SUISSE (data request BIO_SUISSE_01)
+ * <p>Consumer: CONSUMER_BIO_SUISSE (data request BK68)
  * <p>Available consent requests in test data:
  * <ul>
- *   <li>BIO_SUISSE_01_CHE102000001 (OPENED) – PRODUCER_B can grant</li>
- *   <li>BIO_SUISSE_01_CHE101000001 (DECLINED) – PRODUCER_A can reopen and grant; also has an active BUR sibling
- *   (BIO_SUISSE_01_CHE101000001_99910003), so it can only be granted by granting that BUR consent request, which cascades
- *   the UID consent request to GRANTED</li>
+ *   <li>BK68_CHE101000001 (GRANTED) – PRODUCER_A can decline</li>
+ *   <li>BK68_CHE102000001 (DECLINED) – PRODUCER_B can grant</li>
+ *   <li>BK68_CHE103000001 (WITHDRAWN) – no consent</li>
+ *   <li>BK68_CHE103000002 (GRANTED) – PRODUCER_C can decline</li>
+ *   <li>BK68_CHE104000002 (OPENED) – PRODUCER_D can grant</li>
  * </ul>
  *
- * @CommentLastReviewed 2026-03-18
+ * @CommentLastReviewed 2026-11-27
  */
 @QuarkusTest
 @RequiredArgsConstructor
@@ -58,6 +70,7 @@ class ChangeDetectionTest {
 
   private final Flyway flyway;
   private final ObjectMapper objectMapper;
+  private final EntityManager entityManager;
 
   WireMock wireMock;
 
@@ -69,10 +82,11 @@ class ChangeDetectionTest {
 
   @Test
   void givenNoGrantedConsents_whenGetModifiedProducers_thenReturnsEmpty() {
-    // Initial state: CHE102000001 is OPENED (lastStateChangeDate=null → excluded from "all granted")
-    mockProviderReturning(List.of(CHE102000001.name()));
-    // Initial state: CHE102000002 is GRANTED
-    updateConsentStatus(BIO_SUISSE_01_CHE102000002, PRODUCER_B, ConsentRequestStateEnum.DECLINED);
+    // Initial state: CHE104000002 is OPENED (lastStateChangeDate=null → excluded from "all granted")
+    mockProviderReturning(List.of(CHE104000002.name()));
+    // Initial state: CHE101000001 and CHE103000002 are GRANTED
+    updateConsentStatus(BK68_CHE101000001, PRODUCER_A, ConsentRequestStateEnum.DECLINED);
+    updateConsentStatus(BK68_CHE103000002, PRODUCER_C, ConsentRequestStateEnum.DECLINED);
 
     var result = getModifiedProducers("1970-01-01");
 
@@ -81,34 +95,36 @@ class ChangeDetectionTest {
 
   @Test
   void givenNewlyGrantedConsent_andNoProviderChanges_thenNewConsentIsReturned() {
-    grantConsent(BIO_SUISSE_01_CHE102000001, PRODUCER_B);
+    grantConsent(BK68_CHE104000002, PRODUCER_D);
     mockProviderReturning(List.of());
 
     var result = getModifiedProducers("1970-01-01");
 
     assertThat(result).containsExactlyInAnyOrder(
-        new ProducerIdentifier(CHE102000001.name(), null),
-        new ProducerIdentifier(CHE102000002.name(), null));
+        new ProducerIdentifier(CHE101000001.name(), null),
+        new ProducerIdentifier(CHE103000002.name(), null),
+        new ProducerIdentifier(CHE104000002.name(), null));
   }
 
   @Test
   void givenGrantedConsentAndProviderChange_whenSinceInFuture_thenProviderChangeIsReturned() {
-    // Grant CHE102000001 so it appears in "all granted since EPOCH"
+    // Grant CHE104000002 so it appears in "all granted since EPOCH"
     // Use a future since so it does NOT appear as "new consent"
     // → the UID must come from the provider-changes channel
-    grantConsent(BIO_SUISSE_01_CHE102000001, PRODUCER_B);
-    mockProviderReturning(List.of(CHE102000001.name()));
+    grantConsent(BK68_CHE104000002, PRODUCER_D);
+    mockProviderReturning(List.of(CHE104000002.name()));
 
     var result = getModifiedProducers("2099-01-01");
 
-    assertThat(result).containsExactly(new ProducerIdentifier(CHE102000001.name(), null));
+    assertThat(result).containsExactly(new ProducerIdentifier(CHE104000002.name(), null));
   }
 
   @Test
   void givenProviderChangeForUidWithoutConsent_thenUidIsNotReturned() {
-    // CHE103000001 has no consent for BIO_SUISSE_01, so even though the provider reports a change, it is excluded
-    grantConsent(BIO_SUISSE_01_CHE102000001, PRODUCER_B);
-    mockProviderReturning(List.of(CHE103000001.name()));
+    // The consent request for CHE103000001 on BK68 was withdrawn by the consumer and CHE105000001 has no consent request at all,
+    // so even though the provider reports a change, both are excluded
+    grantConsent(BK68_CHE104000002, PRODUCER_D);
+    mockProviderReturning(List.of(CHE103000001.name(), CHE105000001.name()));
 
     var result = getModifiedProducers("2099-01-01");
 
@@ -117,10 +133,11 @@ class ChangeDetectionTest {
 
   @Test
   void givenDeclinedConsent_andProviderReportsChange_thenUidIsNotReturned() {
-    grantConsent(BIO_SUISSE_01_CHE102000001, PRODUCER_B);
-    updateConsentStatus(BIO_SUISSE_01_CHE102000001, PRODUCER_B, ConsentRequestStateEnum.DECLINED);
-    updateConsentStatus(BIO_SUISSE_01_CHE102000002, PRODUCER_B, ConsentRequestStateEnum.DECLINED);
-    mockProviderReturning(List.of(CHE102000001.name()));
+    grantConsent(BK68_CHE104000002, PRODUCER_D);
+    updateConsentStatus(BK68_CHE104000002, PRODUCER_D, ConsentRequestStateEnum.DECLINED);
+    updateConsentStatus(BK68_CHE101000001, PRODUCER_A, ConsentRequestStateEnum.DECLINED);
+    updateConsentStatus(BK68_CHE103000002, PRODUCER_C, ConsentRequestStateEnum.DECLINED);
+    mockProviderReturning(List.of(CHE104000002.name()));
 
     var result = getModifiedProducers("1970-01-01");
 
@@ -128,35 +145,65 @@ class ChangeDetectionTest {
   }
 
   @Test
-  void givenThreeGrantedConsents_andProviderReportsOnlyOne_thenBothChannelsMergedCorrectly() {
-    // CHE101000001: currently DECLINED → GRANTED (via its BUR consent request, which cascades the UID one to GRANTED)
-    // CHE102000001: currently OPENED → GRANTED
-    // CHE102000002: currently GRANTED
+  void givenFourGrantedConsents_andProviderReportsOnlyOne_thenBothChannelsMergedCorrectly() {
+    // CHE101000001: currently GRANTED
+    // CHE102000001: currently DECLINED → GRANTED
+    // CHE103000002: currently GRANTED
+    // CHE104000002: currently OPENED → GRANTED
     // Provider reports only CHE101000001 as changed data
-    // → CHE101000001 comes from provider channel, CHE102000001 comes from new-consent channel
-    grantConsent(BIO_SUISSE_01_CHE101000001_99910003, PRODUCER_A);
-    grantConsent(BIO_SUISSE_01_CHE102000001, PRODUCER_B);
+    // → CHE101000001 comes from provider channel, the others come from new-consent channel
+    grantConsent(BK68_CHE102000001, PRODUCER_B);
+    grantConsent(BK68_CHE104000002, PRODUCER_D);
     mockProviderReturning(List.of(CHE101000001.name()));
 
     var result = getModifiedProducers("1970-01-01");
 
     assertThat(result).extracting(ProducerIdentifier::uid)
-        .containsExactlyInAnyOrder(CHE101000001.name(), CHE102000001.name(), CHE102000002.name());
+        .containsExactlyInAnyOrder(CHE101000001.name(), CHE102000001.name(), CHE103000002.name(), CHE104000002.name());
+  }
+
+  @Test
+  void givenGrantedBurConsentAndNoGrantedUidConsent_thenUidIsNotReturned() {
+    // Only UID consent requests count: the granted BUR consent request of CHE104000002 (OPENED) must be ignored
+    insertBurConsentRequest(CHE104000002, "A99940003", "GRANTED");
+    mockProviderReturning(List.of());
+
+    var result = getModifiedProducers("1970-01-01");
+
+    assertThat(result).containsExactlyInAnyOrder(
+        new ProducerIdentifier(CHE101000001.name(), null),
+        new ProducerIdentifier(CHE103000002.name(), null));
+  }
+
+  @Test
+  void givenGrantedBurConsent_thenCascadedUidConsentIsReturned() {
+    // Granting the only BUR consent request of CHE102000001 (DECLINED) cascades GRANTED to its UID consent request
+    var burConsentRequestId = insertBurConsentRequest(CHE102000001, "A99920004", "OPENED");
+    grantConsent(burConsentRequestId, PRODUCER_B);
+    mockProviderReturning(List.of());
+
+    var result = getModifiedProducers("1970-01-01");
+
+    assertThat(result).containsExactlyInAnyOrder(
+        new ProducerIdentifier(CHE101000001.name(), null),
+        new ProducerIdentifier(CHE102000001.name(), null),
+        new ProducerIdentifier(CHE103000002.name(), null));
   }
 
   @Test
   void givenProviderReturnsAlreadyKnownUid_thenNoDuplicateInResult() {
-    // CHE102000001 is both a new consent and reported by the provider → should appear exactly once
-    grantConsent(BIO_SUISSE_01_CHE102000001, PRODUCER_B);
-    mockProviderReturning(List.of(CHE102000001.name()));
+    // CHE104000002 is both a new consent and reported by the provider → should appear exactly once
+    grantConsent(BK68_CHE104000002, PRODUCER_D);
+    mockProviderReturning(List.of(CHE104000002.name()));
 
     var result = getModifiedProducers("1970-01-01");
 
     assertThat(result)
-        .hasSize(2)
+        .hasSize(3)
         .containsExactlyInAnyOrder(
-            new ProducerIdentifier(CHE102000001.name(), null),
-            new ProducerIdentifier(CHE102000002.name(), null));
+            new ProducerIdentifier(CHE101000001.name(), null),
+            new ProducerIdentifier(CHE103000002.name(), null),
+            new ProducerIdentifier(CHE104000002.name(), null));
   }
 
   private List<ProducerIdentifier> getModifiedProducers(String since) {
@@ -168,14 +215,33 @@ class ChangeDetectionTest {
         });
   }
 
-  private void grantConsent(integration.testutils.TestDataIdentifiers.Identifier<?> consentId,
-                            integration.testutils.TestUserEnum producer) {
+  /**
+   * Inserts a BUR consent request into BK68 with native SQL, as the test data of BK68 contains UID consent requests only.
+   */
+  private UUID insertBurConsentRequest(Uid uid, String bur, String state) {
+    var id = UUID.randomUUID();
+    QuarkusTransaction.requiringNew().run(() -> entityManager.createNativeQuery("""
+            INSERT INTO consent_request
+              (id, archived, created_at, modified_at, data_producer_uid, data_producer_bur, state_code, data_request_id,
+               request_date, last_state_change_date, uid_bur_relation_since)
+            VALUES
+              (:id, false, NOW(), NOW(), :uid, :bur, :state, :dataRequestId,
+               NOW(), NOW(), '2000-01-01 00:00:00'::timestamp)
+            """)
+        .setParameter("id", id)
+        .setParameter("uid", uid.name())
+        .setParameter("bur", bur)
+        .setParameter("state", state)
+        .setParameter("dataRequestId", DataRequest.BK68.uuid())
+        .executeUpdate());
+    return id;
+  }
+
+  private void grantConsent(Object consentId, TestUserEnum producer) {
     updateConsentStatus(consentId, producer, ConsentRequestStateEnum.GRANTED);
   }
 
-  private void updateConsentStatus(integration.testutils.TestDataIdentifiers.Identifier<?> consentId,
-                                   integration.testutils.TestUserEnum producer,
-                                   ConsentRequestStateEnum state) {
+  private void updateConsentStatus(Object consentId, TestUserEnum producer, ConsentRequestStateEnum state) {
     AuthTestUtils.requestAs(producer).contentType(ContentType.JSON)
         .body(String.format("\"%s\"", state))
         .when().put(ConsentRequestController.PATH + "/" + consentId + "/status")

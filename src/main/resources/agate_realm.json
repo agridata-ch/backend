@@ -3051,7 +3051,7 @@
       "firstName": "Anna",
       "groups": [
       ],
-      "lastName": "Provider",
+      "lastName": "AGIS BLW",
       "notBefore": 0,
       "realmRoles": [
         "default-roles-agate",
@@ -3109,7 +3109,65 @@
       "firstName": "Lena",
       "groups": [
       ],
-      "lastName": "Provider",
+      "lastName": "BLW",
+      "notBefore": 0,
+      "realmRoles": [
+        "default-roles-agate",
+        "agridata.ch.Agridata_Datenanbieter"
+      ],
+      "requiredActions": [
+      ],
+      "totp": false
+    },
+    {
+      "username": "provider-identitas-1",
+      "attributes": {
+        "loginid": [
+          "3477596"
+        ],
+        "locale": [
+          "DE"
+        ],
+        "street": [
+          "Adamstrasse 6"
+        ],
+        "locality": [
+          "Bern"
+        ],
+        "postal_code": [
+          "3014"
+        ],
+        "country": [
+          "CH"
+        ],
+        "phoneNumber": [
+          "+41 12 345 67 89"
+        ],
+        "mobileNumber": [
+          "+41 12 345 67 89"
+        ],
+        "uid": [
+          "CHE105031830"
+        ]
+      },
+      "createdTimestamp": 1704813979950,
+      "credentials": [
+        {
+          "createdDate": 1707310960638,
+          "type": "password",
+          "userLabel": "My password",
+          "value": "secret"
+        }
+      ],
+      "disableableCredentialTypes": [
+      ],
+      "email": "matthias.provider@local.agridata.ch",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Matthias",
+      "groups": [
+      ],
+      "lastName": "Identitas",
       "notBefore": 0,
       "realmRoles": [
         "default-roles-agate",
@@ -3213,7 +3271,7 @@
       "firstName": "Beat",
       "groups": [
       ],
-      "lastName": "Admin",
+      "lastName": "Admin AV",
       "notBefore": 0,
       "realmRoles": [
         "default-roles-agate",

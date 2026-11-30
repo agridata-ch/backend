@@ -42,7 +42,7 @@ class UnboundUidBasedPostValidationFlowTest {
   WireMock wireMock;
 
   static Stream<Arguments> testCases() {
-    // Consents GRANTED for data request 218bca06 (covers this equid product): CHE101000001, CHE103000001
+    // Consents GRANTED for data request UG75 (covers this equid product): CHE101000001, CHE103000001
     record Case(String desc, List<String> uids, Map<String, String> params, int status, String msg) {
     }
 

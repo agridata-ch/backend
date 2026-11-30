@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +54,7 @@ class DataRequestNotificationTest {
 
     setStatusAs(id, DataRequestStateEnum.TO_BE_SIGNED_BY_CONSUMER, ADMIN).then().statusCode(200);
 
-    assertNotificationBatchCompleted(EventTypeCodeEnum.DATA_REQUEST_APPROVED);
+    assertNotificationBatchCompleted(id, EventTypeCodeEnum.DATA_REQUEST_APPROVED);
   }
 
   @Test
@@ -67,7 +68,7 @@ class DataRequestNotificationTest {
 
     setStatusAs(id, DataRequestStateEnum.DRAFT, ADMIN).then().statusCode(200);
 
-    assertNotificationBatchCompleted(EventTypeCodeEnum.DATA_REQUEST_CHANGES_NEEDED);
+    assertNotificationBatchCompleted(id, EventTypeCodeEnum.DATA_REQUEST_CHANGES_NEEDED);
   }
 
   @Test
@@ -80,11 +81,11 @@ class DataRequestNotificationTest {
 
     setStatusAs(id, DataRequestStateEnum.IN_REVIEW, CONSUMER_BIO_SUISSE).then().statusCode(200);
 
-    assertNotificationBatchCompleted(EventTypeCodeEnum.DATA_REQUEST_READY_FOR_REVIEW);
+    assertNotificationBatchCompleted(id, EventTypeCodeEnum.DATA_REQUEST_READY_FOR_REVIEW);
   }
 
-  private void assertNotificationBatchCompleted(EventTypeCodeEnum eventType) {
-    var batch = awaitProcessedNotificationBatch(eventType);
+  private void assertNotificationBatchCompleted(String dataRequestId, EventTypeCodeEnum eventType) {
+    var batch = awaitProcessedNotificationBatch(UUID.fromString(dataRequestId), eventType);
     if (batch.getStatusCode() != NotificationBatchStatusEnum.COMPLETE) {
       logDispatchErrors(batch);
     }
@@ -105,21 +106,23 @@ class DataRequestNotificationTest {
         batch.getStatusCode(), errors);
   }
 
-  private NotificationBatchEntity awaitProcessedNotificationBatch(EventTypeCodeEnum eventType) {
+  private NotificationBatchEntity awaitProcessedNotificationBatch(UUID dataRequestId, EventTypeCodeEnum eventType) {
     awaitUntil(() -> {
       em.clear();
-      return findNotificationBatch(eventType)
+      return findNotificationBatch(dataRequestId, eventType)
           .filter(b -> b.getStatusCode() != NotificationBatchStatusEnum.PENDING)
           .isPresent();
     }, Duration.ofSeconds(4));
 
     em.clear();
-    return findNotificationBatch(eventType)
-        .orElseThrow(() -> new AssertionError("No notification batch was queued for event " + eventType));
+    return findNotificationBatch(dataRequestId, eventType)
+        .orElseThrow(() -> new AssertionError(
+            "No notification batch was queued for event " + eventType + " of data request " + dataRequestId));
   }
 
-  private Optional<NotificationBatchEntity> findNotificationBatch(EventTypeCodeEnum eventType) {
+  private Optional<NotificationBatchEntity> findNotificationBatch(UUID dataRequestId, EventTypeCodeEnum eventType) {
     return notificationBatchRepository.findAll().stream()
+        .filter(b -> dataRequestId.equals(b.getTargetId()))
         .filter(b -> b.getTemplate().getEventTypeCode().equals(eventType.name()))
         .findFirst();
   }
