@@ -5,6 +5,7 @@ import static integration.testutils.TestDataIdentifiers.Uid.CHE102000001;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE102000002;
 import static integration.testutils.TestUserEnum.ADMIN;
 import static integration.testutils.TestUserEnum.CONSUMER_BIO_SUISSE;
+import static integration.testutils.TestUserEnum.CONSUMER_IP_SUISSE;
 import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +34,7 @@ class ConsentRequestsOfDataRequestConsumerTest {
   @Test
   void givenAdmin_whenAnyDataRequestIsRequested_thenConsentRequestsReturned() {
     List<ConsentRequestConsumerViewV2Dto> consentRequests = AuthTestUtils.requestAs(ADMIN)
-        .when().get(DataRequestController.PATH_V2 + "/" + TestDataIdentifiers.DataRequest.IP_SUISSE_01
+        .when().get(DataRequestController.PATH_V2 + "/" + TestDataIdentifiers.DataRequest.JP09
             + "/kt-id-p/" + TestUserEnum.PRODUCER_B.getKtIdP()
             + "/consent-requests")
         .then().statusCode(200)
@@ -43,7 +44,7 @@ class ConsentRequestsOfDataRequestConsumerTest {
     assertThat(consentRequests).usingRecursiveComparison().ignoringCollectionOrder().isEqualTo(
         List.of(
             consentRequestMapper.toConsentRequestConsumerViewV2Dto(
-                TestDataLoader.of(consentRequestRepository).load(ConsentRequest.IP_SUISSE_01_CHE102000002),
+                TestDataLoader.of(consentRequestRepository).load(ConsentRequest.JP09_CHE102000002),
                 CHE102000002.getUidName()),
             ConsentRequestConsumerViewV2Dto.builder()
                 .id(null)
@@ -56,7 +57,7 @@ class ConsentRequestsOfDataRequestConsumerTest {
   @Test
   void givenConsumer_whenMismatchingDataRequestIsRequested_thenNoConsentRequestsReturned() {
     List<ConsentRequestConsumerViewV2Dto> consentRequests = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(DataRequestController.PATH_V2 + "/" + TestDataIdentifiers.DataRequest.IP_SUISSE_01
+        .when().get(DataRequestController.PATH_V2 + "/" + TestDataIdentifiers.DataRequest.SQ83
             + "/kt-id-p/" + TestUserEnum.PRODUCER_B.getKtIdP()
             + "/consent-requests")
         .then().statusCode(200)
@@ -68,8 +69,8 @@ class ConsentRequestsOfDataRequestConsumerTest {
 
   @Test
   void givenConsumer_whenMatchingDataRequestIsRequested_thenConsentRequestsReturned() {
-    List<ConsentRequestConsumerViewV2Dto> consentRequests = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when().get(DataRequestController.PATH_V2 + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01
+    List<ConsentRequestConsumerViewV2Dto> consentRequests = AuthTestUtils.requestAs(CONSUMER_IP_SUISSE)
+        .when().get(DataRequestController.PATH_V2 + "/" + TestDataIdentifiers.DataRequest.SQ83
             + "/kt-id-p/" + TestUserEnum.PRODUCER_B.getKtIdP()
             + "/consent-requests")
         .then().statusCode(200)
@@ -79,10 +80,10 @@ class ConsentRequestsOfDataRequestConsumerTest {
     assertThat(consentRequests).usingRecursiveComparison().ignoringCollectionOrder().isEqualTo(
         List.of(
             consentRequestMapper.toConsentRequestConsumerViewV2Dto(
-                TestDataLoader.of(consentRequestRepository).load(ConsentRequest.BIO_SUISSE_01_CHE102000001),
+                TestDataLoader.of(consentRequestRepository).load(ConsentRequest.SQ83_CHE102000001),
                 CHE102000001.getUidName()),
             consentRequestMapper.toConsentRequestConsumerViewV2Dto(
-                TestDataLoader.of(consentRequestRepository).load(ConsentRequest.BIO_SUISSE_01_CHE102000002),
+                TestDataLoader.of(consentRequestRepository).load(ConsentRequest.SQ83_CHE102000002),
                 CHE102000002.getUidName())));
   }
 }

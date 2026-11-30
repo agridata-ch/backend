@@ -9,8 +9,11 @@ import ch.agridata.common.dto.PageResponseDto;
 import ch.agridata.user.controller.UserController;
 import ch.agridata.user.dto.UserInfoDto;
 import integration.testutils.AuthTestUtils;
+import integration.testutils.TestUserEnum;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.common.mapper.TypeRef;
+import jakarta.persistence.EntityManager;
 import jakarta.ws.rs.core.MediaType;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,7 +25,8 @@ import org.junit.jupiter.api.Test;
 @RequiredArgsConstructor
 class GetUsersTest {
   private final Flyway flyway;
-  private static final int TOTAL_PRODUCERS = 54;
+  private final EntityManager em;
+  private static final int TOTAL_PRODUCERS = 60;
 
   @Test
   void givenProducers_getProducers_returnsFirstProducerPage() {
@@ -44,9 +48,9 @@ class GetUsersTest {
 
   @Test
   void givenProducers_getProducers_returnsLastProducerPage() {
-    var pageSize = 10;
-    var lastPage = Math.floorDiv(TOTAL_PRODUCERS, pageSize);
-    var expectedRemainingElements = Math.floorMod(TOTAL_PRODUCERS, pageSize);
+    var pageSize = 7;
+    var lastPage = Math.floorDiv(TOTAL_PRODUCERS - 1, pageSize);
+    var expectedRemainingElements = TOTAL_PRODUCERS - lastPage * pageSize;
 
     var actualResult = AuthTestUtils.requestAs(SUPPORT)
         .queryParam("size", pageSize)
@@ -56,6 +60,7 @@ class GetUsersTest {
         .extract()
         .as(new TypeRef<PageResponseDto<UserInfoDto>>() {
         });
+    assertThat(expectedRemainingElements).isBetween(1, pageSize - 1);
     assertThat(actualResult.items()).hasSize(expectedRemainingElements);
     assertThat(actualResult.currentPage()).isEqualTo(lastPage);
   }
@@ -74,8 +79,12 @@ class GetUsersTest {
   }
 
   @Test
-  void givenRecentlyCreatedProducer_getProducers_returnsProducerWithAllUserData() {
-    // Trigger any authenticated request as a producer to ensure the user record is created and stored
+  void givenNewProducer_whenFirstRequest_thenProducerCreatedWithAllUserData() {
+    QuarkusTransaction.requiringNew().run(() -> em.createNativeQuery("DELETE FROM users WHERE agate_login_id = :agateLoginId")
+        .setParameter("agateLoginId", PRODUCER_B.getAgateLoginId())
+        .executeUpdate());
+
+    // Any authenticated request of an unknown user creates the user record and fills it with the data of the token
     AuthTestUtils.requestAs(PRODUCER_B)
         .header("Content-Type", MediaType.APPLICATION_JSON)
         .when()
@@ -83,6 +92,23 @@ class GetUsersTest {
         .then()
         .statusCode(200);
 
+    assertMostRecentlyLoggedInProducerHasAllUserData(PRODUCER_B);
+  }
+
+  @Test
+  void givenRecentlyLoggedInProducer_getProducers_returnsProducerWithAllUserData() {
+    // Fetching the user info on login updates the user record with the data of the token and the last login date
+    AuthTestUtils.requestAs(PRODUCER_B)
+        .header("Content-Type", MediaType.APPLICATION_JSON)
+        .when()
+        .get(UserController.PATH + "/user-info")
+        .then()
+        .statusCode(200);
+
+    assertMostRecentlyLoggedInProducerHasAllUserData(PRODUCER_B);
+  }
+
+  private static void assertMostRecentlyLoggedInProducerHasAllUserData(TestUserEnum expectedProducer) {
     var actualResult = AuthTestUtils.requestAs(SUPPORT)
         .queryParam("size", 10)
         .queryParam("page", 0)
@@ -95,7 +121,7 @@ class GetUsersTest {
 
     var producer = actualResult.items().getFirst();
 
-    assertThat(producer.ktIdP()).isEqualTo(PRODUCER_B.getKtIdP());
+    assertThat(producer.ktIdP()).isEqualTo(expectedProducer.getKtIdP());
     assertThat(producer.lastLoginDate()).isBetween(LocalDateTime.now().minusSeconds(5), LocalDateTime.now().plusSeconds(5));
     assertThat(
         List.of(

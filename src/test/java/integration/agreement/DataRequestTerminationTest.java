@@ -48,35 +48,35 @@ class DataRequestTerminationTest {
   void givenActiveDataRequest_whenConsumerTerminates_thenPendingWithTerminationPeriodUntilAndAuditLogged() {
     var expectedTerminationPeriodUntil = LocalDate.now().plusMonths(3).toString();
 
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
         .then().statusCode(200)
         .body("stateCode", equalTo(DataRequestStateEnum.TERMINATION_PENDING.name()))
         .body("terminationPeriodUntil", equalTo(expectedTerminationPeriodUntil));
 
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
       assertThat(log.getEntityTypeCode()).isEqualTo(EntityTypeEnum.DATA_REQUEST.name());
-      assertThat(log.getEntityId()).isEqualTo(DataRequest.BIO_SUISSE_01.uuid());
+      assertThat(log.getEntityId()).isEqualTo(DataRequest.BK68.uuid());
       assertThat(log.getActionCode()).isEqualTo(ActionEnum.DATA_REQUEST_TERMINATION_PERIOD_STARTED.name());
     });
   }
 
   @Test
   void givenActiveDataRequest_whenProviderTerminates_thenPendingWithTerminationPeriodUntilAndAuditLogged() {
-    setStatusAs(DataRequest.IP_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1)
+    setStatusAs(DataRequest.SQ83.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1)
         .then().statusCode(200)
         .body("stateCode", equalTo(DataRequestStateEnum.TERMINATION_PENDING.name()))
         .body("terminationPeriodUntil", notNullValue());
 
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
-      assertThat(log.getEntityId()).isEqualTo(DataRequest.IP_SUISSE_01.uuid());
+      assertThat(log.getEntityId()).isEqualTo(DataRequest.SQ83.uuid());
       assertThat(log.getActionCode()).isEqualTo(ActionEnum.DATA_REQUEST_TERMINATION_PERIOD_STARTED.name());
     });
   }
 
   @Test
   void givenTerminationPendingDataRequest_whenProductRequested_thenDataExchangeStillAllowed() {
-    // CHE103000001 has granted consent only for BIO_SUISSE_02
-    setStatusAs(DataRequest.BIO_SUISSE_02.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
+    // CHE103000001 has granted consent for product 085e4b72 only via JP09
+    setStatusAs(DataRequest.JP09.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
         .then().statusCode(200);
 
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
@@ -89,9 +89,9 @@ class DataRequestTerminationTest {
 
   @Test
   void givenTerminationPendingDataRequest_whenProviderTerminatesAgain_thenRejected() {
-    setStatusAs(DataRequest.IP_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1).then().statusCode(200);
+    setStatusAs(DataRequest.SQ83.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1).then().statusCode(200);
 
-    var statusCode = setStatusAs(DataRequest.IP_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1)
+    var statusCode = setStatusAs(DataRequest.SQ83.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -99,10 +99,10 @@ class DataRequestTerminationTest {
 
   @Test
   void givenTerminationPendingDataRequest_whenConsumerReactivates_thenRejected() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
         .then().statusCode(200);
 
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.ACTIVE, CONSUMER_BIO_SUISSE)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.ACTIVE, CONSUMER_BIO_SUISSE)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -110,10 +110,10 @@ class DataRequestTerminationTest {
 
   @Test
   void givenTerminationPendingDataRequest_whenAdminReactivates_thenRejected() {
-    setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
+    setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_BIO_SUISSE)
         .then().statusCode(200);
 
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.ACTIVE, ADMIN)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.ACTIVE, ADMIN)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -121,7 +121,7 @@ class DataRequestTerminationTest {
 
   @Test
   void givenActiveDataRequest_whenAdminTerminates_thenRejected() {
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, ADMIN)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.TERMINATION_PENDING, ADMIN)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -129,7 +129,7 @@ class DataRequestTerminationTest {
 
   @Test
   void givenActiveDataRequest_whenOtherConsumerTerminates_thenRejected() {
-    var statusCode = setStatusAs(DataRequest.BIO_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_IP_SUISSE)
+    var statusCode = setStatusAs(DataRequest.BK68.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_IP_SUISSE)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);
@@ -137,7 +137,7 @@ class DataRequestTerminationTest {
 
   @Test
   void givenActiveDataRequest_whenProviderOfOtherDataSourceSystemTerminates_thenRejected() {
-    var statusCode = setStatusAs(DataRequest.BLV_1.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1)
+    var statusCode = setStatusAs(DataRequest.UG75.toString(), DataRequestStateEnum.TERMINATION_PENDING, PROVIDER_1)
         .then().extract().statusCode();
 
     assertThat(statusCode).isEqualTo(404);
@@ -145,7 +145,7 @@ class DataRequestTerminationTest {
 
   @Test
   void givenActiveDataRequest_whenOtherProviderTerminates_thenRejected() {
-    var statusCode = setStatusAs(DataRequest.IP_SUISSE_01.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_PROVIDER)
+    var statusCode = setStatusAs(DataRequest.SQ83.toString(), DataRequestStateEnum.TERMINATION_PENDING, CONSUMER_PROVIDER)
         .then().extract().statusCode();
 
     assertThat(statusCode).isBetween(400, 499);

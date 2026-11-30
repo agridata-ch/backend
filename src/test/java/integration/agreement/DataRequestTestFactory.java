@@ -201,6 +201,12 @@ public class DataRequestTestFactory {
     return setStatusAs(dataRequest.id().toString(), DataRequestStateEnum.TO_BE_ACTIVATED, PROVIDER_1);
   }
 
+  public static DataRequestDto createActiveDataRequest(TestUserEnum consumer1, TestUserEnum consumer2, TestUserEnum provider1,
+                                                       TestUserEnum provider2) {
+    var dataRequest = createReadyForActivatingDataRequest(consumer1, consumer2, provider1, provider2).as(DataRequestDto.class);
+    return setStatusAs(dataRequest.id().toString(), DataRequestStateEnum.ACTIVE, ADMIN).as(DataRequestDto.class);
+  }
+
   public static void prepareOtpChallengeForFixedCode(UUID challengeId) {
     OtpTestHelper otpTestHelper = Arc.container().instance(OtpTestHelper.class).get();
     otpTestHelper.overrideOtpHashForCode(challengeId, OtpTestHelper.FIXED_OTP_CODE);

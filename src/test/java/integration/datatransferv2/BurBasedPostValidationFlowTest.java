@@ -57,11 +57,12 @@ class BurBasedPostValidationFlowTest {
 
   @Test
   void givenGrantedButOutdatedConsentRequest_whenProductWithHistoricDateRequested_thenForbiddenReturned() {
+    // The consent of A99910002 in UG75 is granted, but only covers dates from its UID/BUR relation start on 2000-01-01
     AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .pathParam("productId", PRODUCT_BUR_BASED_POST_VALIDATION.uuid())
-        .queryParam("bur", Bur.CODE_99910004.getCode())
+        .queryParam("bur", Bur.CODE_99910002.getCode())
         .queryParam("recipientUid", "CHE123456789")
-        .queryParam("date", "2000-01-01")
+        .queryParam("date", "1999-01-01")
         .when().get(DataTransferController.PATH + "/product/{productId}/data")
         .then()
         .statusCode(403);
@@ -72,11 +73,12 @@ class BurBasedPostValidationFlowTest {
 
   @Test
   void givenGrantedButOutdatedConsentRequest_whenProductWithHistoricDateFromRequested_thenForbiddenReturned() {
+    // The consent of A99910002 in UG75 is granted, but only covers dates from its UID/BUR relation start on 2000-01-01
     AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .pathParam("productId", PRODUCT_BUR_BASED_POST_VALIDATION.uuid())
-        .queryParam("bur", Bur.CODE_99910004.getCode())
+        .queryParam("bur", Bur.CODE_99910002.getCode())
         .queryParam("recipientUid", "CHE123456789")
-        .queryParam("dateFrom", "2000-01-01")
+        .queryParam("dateFrom", "1999-01-01")
         .when().get(DataTransferController.PATH + "/product/{productId}/data")
         .then()
         .statusCode(403);

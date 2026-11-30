@@ -43,7 +43,7 @@ class UnboundBurBasedPostValidationFlowTest {
   WireMock wireMock;
 
   static Stream<Arguments> testCases() {
-    // Consents GRANTED for data request 218bca06: CHE101000001/99910002, CHE101000001/99910003, CHE103000001/99930004
+    // Consents GRANTED for data request UG75: CHE101000001/99910002, CHE103000001/99930004 (CHE101000001/99910003 is WITHDRAWN)
     record Case(String desc, List<String> burs, Map<String, String> params, int status, String msg) {
     }
 
@@ -53,10 +53,10 @@ class UnboundBurBasedPostValidationFlowTest {
 
         new Case("single BUR 99910002 with consent",
             List.of(Bur.CODE_99910002.getCode()), Map.of(), 200, null),
-        new Case("single BUR 99910003 with consent",
-            List.of(Bur.CODE_99910003.getCode()), Map.of(), 200, null),
+        new Case("single BUR 99930004 with consent",
+            List.of(Bur.CODE_99930004.getCode()), Map.of(), 200, null),
         new Case("two BURs, both with consent",
-            List.of(Bur.CODE_99910002.getCode(), Bur.CODE_99910003.getCode()), Map.of(), 200, null),
+            List.of(Bur.CODE_99910002.getCode(), Bur.CODE_99930004.getCode()), Map.of(), 200, null),
 
         // --- 200: no data (present-but-empty header), no consent check ----------------------------
 
@@ -74,17 +74,17 @@ class UnboundBurBasedPostValidationFlowTest {
             List.of(Bur.CODE_99910004.getCode()), Map.of(), 403,
             CONSENT_NOT_GRANTED_MSG + Bur.CODE_99910004.getCode()),
         new Case("one of multiple BURs has no consent",
-            List.of(Bur.CODE_99910003.getCode(), Bur.CODE_99910004.getCode()), Map.of(), 403,
+            List.of(Bur.CODE_99930004.getCode(), Bur.CODE_99910004.getCode()), Map.of(), 403,
             CONSENT_NOT_GRANTED_MSG + Bur.CODE_99910004.getCode()),
 
         // --- 403: consent outdated ----------------------------------------------------------------
 
-        // uid_bur_relation_since=2000-01-01 for all 218bca06 consents; BURs are date-filtered,
+        // uid_bur_relation_since=2000-01-01 for all UG75 consents; BURs are date-filtered,
         // so a historic requested date leaves the BURs without covering consent
         new Case("all BUR consents outdated at historic date",
-            List.of(Bur.CODE_99910003.getCode(), Bur.CODE_99930004.getCode()),
+            List.of(Bur.CODE_99910002.getCode(), Bur.CODE_99930004.getCode()),
             Map.of("date", "1999-01-01"), 403,
-            CONSENT_NOT_GRANTED_MSG + String.join(", ", Bur.CODE_99910003.getCode(), Bur.CODE_99930004.getCode()))
+            CONSENT_NOT_GRANTED_MSG + String.join(", ", Bur.CODE_99910002.getCode(), Bur.CODE_99930004.getCode()))
     );
 
     // Run all cases for both users: CONSUMER_BLV_1 (UID in token) and CONSUMER_BLV_WITHOUT_UID (no UID in token).
