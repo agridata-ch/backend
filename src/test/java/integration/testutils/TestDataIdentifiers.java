@@ -40,53 +40,188 @@ public class TestDataIdentifiers {
   }
 
   public static class DataRequest {
-    public static final Identifier<DataRequestEntity> BIO_SUISSE_01 = id("3da3a459-d3c2-48af-b8d0-02bc95146468");
-    public static final Identifier<DataRequestEntity> BIO_SUISSE_02 = id("81ae8571-9497-413a-99c5-237e72621ca7");
-    public static final Identifier<DataRequestEntity> BIO_SUISSE_DRAFT = id("dbc991ef-b717-48d7-94da-e475e607e8bc");
-    public static final Identifier<DataRequestEntity> IP_SUISSE_01 = id("98a35e61-0162-4986-9e9e-ee5c65f86316");
-    public static final Identifier<DataRequestEntity> IP_SUISSE_02 = id("341f558a-781c-4eb5-bab7-c2f39216b9f2");
-    public static final Identifier<DataRequestEntity> BLV_1 = id("218bca06-e792-4855-bcd9-e3559cea3d18");
     /**
-     * BLV ZO API data request, contains consent-free products only.
+     * DRAFT, only the title is filled in (Bio Suisse, AGIS).
      */
-    public static final Identifier<DataRequestEntity> BLV_ZO_CONSENT_FREE = id("67c6d36b-f4a9-43f8-becb-a040ccd41996");
+    public static final Identifier<DataRequestEntity> HM42 = id("00000000-aeaf-5fc6-81f9-91c6dfbbee07");
+
     /**
-     * BLV ZO API data request with consent-required products.
+     * DRAFT, complete and ready to be submitted (Bio Suisse, AGIS).
      */
-    public static final Identifier<DataRequestEntity> BLV_ZO = id("dc7dbc72-084c-451f-aaf9-7db7561d157d");
+    public static final Identifier<DataRequestEntity> PD17 = id("00000000-b717-48d7-94da-e475e607e8bc");
+
     /**
-     * Acontrol data request of Bio Suisse, contains BUR based data products only.
+     * IN_REVIEW (Bio Suisse, Acontrol).
      */
-    public static final Identifier<DataRequestEntity> ACONTROL_BIO_SUISSE = id("9b013372-a0cc-4193-928f-129c9402f415");
+    public static final Identifier<DataRequestEntity> NB63 = id("00000000-70ed-5c57-9e0d-c160ed7019f5");
+
+    /**
+     * TO_BE_SIGNED_BY_CONSUMER, individual consumer signature open (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> GL05 = id("00000000-ebf9-5cb2-a66a-4b15c1401aab");
+
+    /**
+     * TO_BE_SIGNED_BY_CONSUMER, collective consumer signature 0/2 (BLV, TVD).
+     */
+    public static final Identifier<DataRequestEntity> WC38 = id("00000000-7ab7-540f-ba87-fff909eed0cd");
+
+    /**
+     * TO_BE_SIGNED_BY_CONSUMER, collective consumer signature 1/2 by Maria (BLV, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> XJ71 = id("00000000-c94b-57c6-a219-808ebca9e922");
+
+    /**
+     * TO_BE_RELEASED_BY_CONSUMER, collective consumer signature 2/2 (BLV, Acontrol).
+     */
+    public static final Identifier<DataRequestEntity> DU24 = id("00000000-c5e3-4054-ab78-e64cd4c221c0");
+
+    /**
+     * TO_BE_SIGNED_BY_PROVIDER, individual provider signature open (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> LF86 = id("00000000-b46c-5d60-aaff-f062efa44ad4");
+
+    /**
+     * TO_BE_SIGNED_BY_PROVIDER, individual provider signature open (BLV, ZO, consent-required products).
+     */
+    public static final Identifier<DataRequestEntity> KT58 = id("00000000-084c-451f-aaf9-7db7561d157d");
+
+    /**
+     * TO_BE_SIGNED_BY_PROVIDER, collective provider signature 1/2 by Anna (BLV, Acontrol).
+     */
+    public static final Identifier<DataRequestEntity> YR13 = id("00000000-87ac-5c1e-b2d9-492071df8c39");
+
+    /**
+     * TO_BE_RELEASED_BY_PROVIDER, signed by both parties (BLV, TVD).
+     */
+    public static final Identifier<DataRequestEntity> CS57 = id("00000000-b389-5f0b-9eb0-0fb094415b60");
+
+    /**
+     * TO_BE_ACTIVATED, seal COMPLETED (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> VA92 = id("00000000-694d-55e6-a75c-8c1f5b92a330");
+
+    /**
+     * TO_BE_ACTIVATED, seal FAILED (BLV, ZO).
+     */
+    public static final Identifier<DataRequestEntity> MT40 = id("00000000-005c-575b-b496-4bc6c95d27c1");
+
+    /**
+     * ACTIVE, UID based with mixed consent request states (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> BK68 = id("00000000-d3c2-48af-b8d0-02bc95146468");
+
+    /**
+     * ACTIVE, BUR based with consent per farm (Bio Suisse, Acontrol).
+     */
+    public static final Identifier<DataRequestEntity> EN31 = id("00000000-a0cc-4193-928f-129c9402f415");
+
+    /**
+     * ACTIVE, consent requests migrated from MAF (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> JP09 = id("00000000-9497-413a-99c5-237e72621ca7");
+
+    /**
+     * ACTIVE, UID and BUR based, consent requests migrated from TVD (BLV, TVD).
+     */
+    public static final Identifier<DataRequestEntity> UG75 = id("00000000-e792-4855-bcd9-e3559cea3d18");
+
+    /**
+     * ACTIVE, equids, ownership list per equid owner (BLV, TVD).
+     */
+    public static final Identifier<DataRequestEntity> ZH22 = id("00000000-c35c-5a02-b578-18b5d8519019");
+
+    /**
+     * ACTIVE, consent-free products only, legally permitted (BLV, ZO).
+     */
+    public static final Identifier<DataRequestEntity> FX54 = id("00000000-f4a9-43f8-becb-a040ccd41996");
+
+    /**
+     * ACTIVE, consent requests with distinct request dates for the producer view (IP-Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> SQ83 = id("00000000-0162-4986-9e9e-ee5c65f86316");
+
+    /**
+     * PAUSED (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> RD46 = id("00000000-7929-56e8-87d6-fd4d627f0340");
+
+    /**
+     * TERMINATION_PENDING, termination period ended yesterday, terminated by the next termination run (Bio Suisse, Acontrol).
+     */
+    public static final Identifier<DataRequestEntity> MN42 = id("00000000-5b47-4e9a-8c61-3d2e7f90b1a4");
+
+    /**
+     * TERMINATION_PENDING, termination period ends today, not terminated yet (Bio Suisse, Acontrol).
+     */
+    public static final Identifier<DataRequestEntity> PL57 = id("00000000-6c58-4f0b-9d72-4e3f8a01c2b5");
+
+    /**
+     * TERMINATED (Bio Suisse, Acontrol).
+     */
+    public static final Identifier<DataRequestEntity> HG63 = id("00000000-7d69-4a1c-ae83-5f4a9b12d3c6");
+
+    /**
+     * ACTIVE but archived (Bio Suisse, AGIS).
+     */
+    public static final Identifier<DataRequestEntity> AW19 = id("00000000-22e3-5f4b-a5c8-1c0090e0e265");
   }
 
   public static class ConsentRequest {
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_01_CHE101000001 = id("07813a3a-7b8d-4b68-847b-f34ce7037397");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_01_CHE101000001_99910003 = id("1d2025b5-424b-489d-a3c1-30464661f723");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_01_CHE101000001_99910006_TERMINATED =
-        id("fe8254e1-57d5-4781-8508-748fbbb4ad08");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_01_CHE102000001 = id("94e4f8e3-70b1-43ae-bdfa-78b27f86958e");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_01_CHE102000002 = id("f789e5ca-3b26-4ced-bcce-77df72ac06ac");
+    public static final Identifier<ConsentRequestEntity> BK68_CHE101000001 = id("00000000-ceb6-5644-ab98-cd54c0ae4b6a");
+    public static final Identifier<ConsentRequestEntity> BK68_CHE102000001 = id("00000000-6d43-5a02-a759-034d76cffa38");
+    public static final Identifier<ConsentRequestEntity> BK68_CHE102000002 = id("00000000-8c38-54b1-8ee4-f8f3021b0f73");
+    public static final Identifier<ConsentRequestEntity> BK68_CHE103000001 = id("00000000-9e6b-5c0a-a31a-5248ec792f16");
+    public static final Identifier<ConsentRequestEntity> BK68_CHE103000002 = id("00000000-b8da-5a56-b946-3d7e1804e3db");
+    public static final Identifier<ConsentRequestEntity> BK68_CHE104000002 = id("00000000-7aad-5a2a-bb5b-a7873c10296b");
 
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_02_CHE102000001 = id("2643cbd7-8077-4378-8c47-27d2b31dd554");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_02_CHE102000002 = id("1272346f-7983-4845-b038-329116d67e08");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_02_CHE103000001 = id("235aed61-7da2-41ac-94c4-bcca91328ad6");
-    public static final Identifier<ConsentRequestEntity> BIO_SUISSE_02_CHE103000002 = id("584c3587-517b-49ef-aaec-cb6e0179f78c");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE101000001 = id("00000000-fb63-5dce-bd82-ea51d6551514");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE101000001_A99910002 = id("00000000-e927-5ef8-82eb-a8b5ffea88f1");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE101000001_A99910003 = id("00000000-a62b-5b4e-adec-b49ba51dceb0");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE101000001_A99910004 = id("00000000-77c3-50b9-9c74-d7f47790c683");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE101000001_A99910006 = id("00000000-9d88-512c-9edb-005403d4a8ee");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE102000001 = id("00000000-4efe-51f4-a7f4-e41bb288548f");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE102000001_A99920004 = id("00000000-bf38-5fdc-9509-01d863ffc853");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE102000001_A99920006 = id("00000000-1cf4-5d5c-9d22-aa1dd9988272");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE103000001 = id("00000000-11a3-5041-8070-1ebfe5ded4ac");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE103000001_A99930004 = id("00000000-d408-5d5e-aba9-72ca2bb7a093");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE103000002 = id("00000000-4a17-5496-a412-c657446d89a5");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE103000002_A99930005 = id("00000000-3cf0-5c6e-8c02-0d75c639e279");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE104000002 = id("00000000-239b-56c0-8261-c31e186050ca");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE104000002_A99940003 = id("00000000-3d10-5b2d-9027-8092cde3a8a7");
+    public static final Identifier<ConsentRequestEntity> EN31_CHE104000002_A99940004 = id("00000000-c731-5563-a0ad-3000cd0c9602");
 
-    public static final Identifier<ConsentRequestEntity> BLV_1_CHE101000001 = id("1f954fad-f355-46b6-973a-e98813206e7c");
-    public static final Identifier<ConsentRequestEntity> BLV_1_CHE101000001_99910002 = id("cf212412-b1e5-4e9c-a963-b50e26b00632");
-    public static final Identifier<ConsentRequestEntity> BLV_1_CHE101000001_99910003 = id("3d30f8b7-6be3-487f-ba13-4ad52ca1ef05");
+    public static final Identifier<ConsentRequestEntity> JP09_CHE101000001 = id("00000000-13f1-5ad3-a624-b41c869dc582");
+    public static final Identifier<ConsentRequestEntity> JP09_CHE102000002 = id("00000000-0fdc-52a7-b8fa-148bf8e764e7");
+    public static final Identifier<ConsentRequestEntity> JP09_CHE103000001 = id("00000000-b442-579e-86a2-db48b0f0fb8f");
+    public static final Identifier<ConsentRequestEntity> JP09_CHE103000002 = id("00000000-3d3f-5527-81fc-1d9b6b2d5dea");
 
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_01_CHE101000001 = id("ef35df35-2051-416a-98ad-47ab35c8a77c");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_01_CHE102000002 = id("2f8ec662-9fce-417e-9b82-3ed042adb482");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_01_CHE103000001 = id("5e439777-8564-4954-9d01-7ebeabf4fc39");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_01_CHE103000002 = id("adbc6d5a-331d-4dd9-b80c-ee1945716293");
+    public static final Identifier<ConsentRequestEntity> UG75_CHE101000001 = id("00000000-6c45-5c3f-b223-66301c67f67e");
+    public static final Identifier<ConsentRequestEntity> UG75_CHE101000001_A99910002 = id("00000000-877e-592b-ae85-1ee51bec773e");
+    public static final Identifier<ConsentRequestEntity> UG75_CHE101000001_A99910003 = id("00000000-2b69-584d-9bf3-4a3616b6ce00");
+    public static final Identifier<ConsentRequestEntity> UG75_CHE103000001 = id("00000000-1f8e-5a75-aa63-f4a45af90776");
+    public static final Identifier<ConsentRequestEntity> UG75_CHE103000001_A99930004 = id("00000000-a58a-53b3-a2f5-92222a641a53");
+    public static final Identifier<ConsentRequestEntity> UG75_ZZZ199984068 = id("00000000-108e-5130-9ded-fb3a7abf1d92");
 
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_02_CHE101000001 = id("5542ff84-ab93-417a-925a-9c7711a20fff");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_02_CHE102000001 = id("68c0e430-00b8-44ca-a2f7-be6197ff64a9");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_02_CHE102000002 = id("fea87d49-857a-45e4-8274-fec6885697c4");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_02_CHE103000001 = id("0dd93ea9-5a14-40a4-a36e-eafb2585ece3");
-    public static final Identifier<ConsentRequestEntity> IP_SUISSE_02_CHE103000002 = id("629322ea-19ea-42a2-8bb9-1d1d2e47dda0");
+    public static final Identifier<ConsentRequestEntity> ZH22_ZZZ199984051 = id("00000000-5a42-5442-a6de-234e19dbac09");
+    public static final Identifier<ConsentRequestEntity> ZH22_ZZZ199984068 = id("00000000-9301-58a8-8cb8-e75169abf007");
+
+    public static final Identifier<ConsentRequestEntity> FX54_CHE101000001 = id("00000000-1e2a-56f4-aa3a-cbd5144c7542");
+    public static final Identifier<ConsentRequestEntity> FX54_CHE101000001_A99910002 = id("00000000-2c5a-5ae1-a450-5de2cdf601d0");
+    public static final Identifier<ConsentRequestEntity> FX54_CHE103000002 = id("00000000-c192-5980-8c57-e0e76805e687");
+    public static final Identifier<ConsentRequestEntity> FX54_CHE103000002_A99930005 = id("00000000-d1a9-588c-8646-5000df02e65a");
+
+    public static final Identifier<ConsentRequestEntity> SQ83_CHE101000001 = id("00000000-8acd-5532-aba3-a50d40feda44");
+    public static final Identifier<ConsentRequestEntity> SQ83_CHE102000001 = id("00000000-7a4e-574a-b9a3-1907a60fc2e5");
+    public static final Identifier<ConsentRequestEntity> SQ83_CHE102000002 = id("00000000-e9bb-5334-9a7a-a341f09615e9");
+    public static final Identifier<ConsentRequestEntity> SQ83_CHE103000001 = id("00000000-3057-54e8-8e83-1eb8507bcd5f");
+    public static final Identifier<ConsentRequestEntity> SQ83_CHE103000002 = id("00000000-b67c-5097-b0fc-c6ff784f68ac");
+    public static final Identifier<ConsentRequestEntity> SQ83_CHE104000002 = id("00000000-8b17-5c1d-b734-acc5fb18939b");
+
+    public static final Identifier<ConsentRequestEntity> RD46_CHE101000001 = id("00000000-31ec-5c39-86e9-e294db92ba87");
+    public static final Identifier<ConsentRequestEntity> RD46_CHE102000001 = id("00000000-b561-5c60-8d85-2a22f83a7774");
+
+    public static final Identifier<ConsentRequestEntity> AW19_CHE101000001 = id("00000000-180a-5db8-8948-763888ad9b48");
+    public static final Identifier<ConsentRequestEntity> AW19_CHE103000001 = id("00000000-2cac-5c48-bd86-d7932a84b2ef");
   }
 
   public static class DataProduct {
@@ -184,7 +319,8 @@ public class TestDataIdentifiers {
     CHE403244345("BLV", OEFF_RECHT_KOERPERSCHAFT_VERWALTUNG),
 
     // Provider
-    CHE113614519("Provider", AKTIENGESELLSCHAFT);
+    CHE113614519("Provider", AKTIENGESELLSCHAFT),
+    CHE105031830("Identitas", AKTIENGESELLSCHAFT);
 
     private final String uidName;
     private final LegalFormEnum legalForm;

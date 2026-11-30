@@ -3,7 +3,7 @@ package integration.agreement;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.DECLINED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.GRANTED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.OPENED;
-import static integration.testutils.TestDataIdentifiers.DataRequest.ACONTROL_BIO_SUISSE;
+import static integration.testutils.TestDataIdentifiers.DataRequest.UG75;
 import static integration.testutils.TestUserEnum.PRODUCER_B;
 import static io.restassured.http.ContentType.JSON;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,7 +64,7 @@ class ConsentRequestLifecycleTest {
   @Test
   void givenBurBasedDataRequest_whenCreatedUpdatedAndCleanedUp_thenRollupAndTerminationAreReflectedInAggregations() {
     // PHASE 1 — create: one UID row plus one BUR row per authorized BUR, all OPENED.
-    var created = createAcontrolConsents();
+    var created = createBurBasedConsents();
     assertThat(created).hasSize(5)
         .extracting(
             ConsentRequestCreatedDto::dataProducerUid,
@@ -82,7 +82,7 @@ class ConsentRequestLifecycleTest {
     assertThat(summaryState(Uid.CHE102000001)).isEqualTo(ConsentRequestAggregationStateEnum.OPENED);
 
     // Creating again is idempotent: nothing new, no duplicates.
-    assertThat(createAcontrolConsents())
+    assertThat(createBurBasedConsents())
         .extracting(ConsentRequestCreatedDto::isCreated)
         .containsOnly(false);
 
@@ -121,7 +121,7 @@ class ConsentRequestLifecycleTest {
 
   @Test
   void givenTwoBursOfSameUid_whenGrantedConcurrently_thenRollupIsGrantedWithoutLostUpdate() throws Exception {
-    createAcontrolConsents();
+    createBurBasedConsents();
     var bur4 = burRowId(Uid.CHE102000001, Bur.CODE_99920004);
     var bur6 = burRowId(Uid.CHE102000001, Bur.CODE_99920006);
 
@@ -140,9 +140,9 @@ class ConsentRequestLifecycleTest {
   // --- creation -------------------------------------------------------------------------------------------------------
 
   @SneakyThrows
-  private List<ConsentRequestCreatedDto> createAcontrolConsents() {
+  private List<ConsentRequestCreatedDto> createBurBasedConsents() {
     var createDtos = PRODUCER_B.getCompanyUids().stream()
-        .map(uid -> CreateConsentRequestDto.builder().dataRequestId(ACONTROL_BIO_SUISSE.uuid()).uid(uid.name()).build())
+        .map(uid -> CreateConsentRequestDto.builder().dataRequestId(UG75.uuid()).uid(uid.name()).build())
         .toList();
     return AuthTestUtils.requestAs(PRODUCER_B).contentType(JSON)
         .body(MAPPER.writeValueAsString(createDtos))
@@ -185,9 +185,9 @@ class ConsentRequestLifecycleTest {
 
   // --- reading through the aggregation endpoints ----------------------------------------------------------------------
 
-  private ConsentRequestAggregationDto acontrolAggregation(Uid uid) {
+  private ConsentRequestAggregationDto burBasedAggregation(Uid uid) {
     return AuthTestUtils.requestAs(PRODUCER_B)
-        .when().get(ConsentRequestAggregationController.PATH + "/" + ACONTROL_BIO_SUISSE + "?dataProducerUid=" + uid)
+        .when().get(ConsentRequestAggregationController.PATH + "/" + UG75 + "?dataProducerUid=" + uid)
         .then().statusCode(200)
         .extract().as(ConsentRequestAggregationDto.class);
   }
@@ -199,13 +199,13 @@ class ConsentRequestLifecycleTest {
         .extract().as(new TypeRef<>() {
         });
     return aggregations.stream()
-        .filter(aggregation -> aggregation.id().equals(ACONTROL_BIO_SUISSE.uuid()))
+        .filter(aggregation -> aggregation.id().equals(UG75.uuid()))
         .findFirst().orElseThrow()
         .stateCode();
   }
 
   private List<ConsentRequestStateEnum> rowStates(Uid uid) {
-    return acontrolAggregation(uid).consentRequests().stream()
+    return burBasedAggregation(uid).consentRequests().stream()
         .map(ConsentRequestProducerViewV2Dto::stateCode)
         .toList();
   }
@@ -227,7 +227,7 @@ class ConsentRequestLifecycleTest {
   }
 
   private ConsentRequestProducerViewV2Dto row(Uid uid, Predicate<ConsentRequestProducerViewV2Dto> filter) {
-    return acontrolAggregation(uid).consentRequests().stream()
+    return burBasedAggregation(uid).consentRequests().stream()
         .filter(filter)
         .findFirst().orElseThrow();
   }

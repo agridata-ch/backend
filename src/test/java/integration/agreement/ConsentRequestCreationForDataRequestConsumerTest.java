@@ -1,9 +1,8 @@
 package integration.agreement;
 
-import static integration.testutils.TestDataIdentifiers.DataRequest.ACONTROL_BIO_SUISSE;
-import static integration.testutils.TestDataIdentifiers.DataRequest.BIO_SUISSE_02;
-import static integration.testutils.TestDataIdentifiers.DataRequest.BLV_ZO_CONSENT_FREE;
-import static integration.testutils.TestUserEnum.CONSUMER_BIO_SUISSE;
+import static integration.testutils.TestDataIdentifiers.DataRequest.FX54;
+import static integration.testutils.TestDataIdentifiers.DataRequest.UG75;
+import static integration.testutils.TestDataIdentifiers.DataRequest.ZH22;
 import static integration.testutils.TestUserEnum.CONSUMER_BLV_1;
 import static integration.testutils.TestUserEnum.CONSUMER_IP_SUISSE;
 import static io.restassured.http.ContentType.JSON;
@@ -58,8 +57,8 @@ class ConsentRequestCreationForDataRequestConsumerTest {
 
   @Test
   void givenConsumer_whenCreateConsentRequestsWithBurs_thenUidAndBurRowsCreated() throws JsonProcessingException {
-    var createdConsentRequests = postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    var createdConsentRequests = postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder()
             .uid(Uid.CHE102000001.name())
             .burs(List.of(Bur.CODE_99920004.getCode(), Bur.CODE_99920006.getCode()))
@@ -80,7 +79,7 @@ class ConsentRequestCreationForDataRequestConsumerTest {
             tuple(Uid.CHE102000001.name(), Bur.CODE_99920006.getCode(), true)
         );
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name()))
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name()))
         .extracting(row -> row[1], row -> row[2], row -> row[3])
         .containsExactlyInAnyOrder(
             tuple(null, null, null),
@@ -91,8 +90,8 @@ class ConsentRequestCreationForDataRequestConsumerTest {
 
   @Test
   void givenConsumer_whenCreateConsentRequestsWithoutBurs_thenOnlyUidRowCreated() throws JsonProcessingException {
-    var createdConsentRequests = postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    var createdConsentRequests = postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000002.name()).burs(List.of()).build()
     )
         .then().statusCode(201)
@@ -106,26 +105,26 @@ class ConsentRequestCreationForDataRequestConsumerTest {
         )
         .containsExactly(tuple(Uid.CHE102000002.name(), null, true));
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000002.name()))
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000002.name()))
         .extracting(row -> row[1])
         .containsExactly((Object) null);
   }
 
   @Test
   void givenBursOmitted_whenCreateConsentRequests_thenBadRequestAndNothingCreated() {
-    AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
+    AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .contentType(JSON)
         .body("{\"uid\": \"" + Uid.CHE102000002.name() + "\"}")
-        .when().post(consentRequestsUrl(ACONTROL_BIO_SUISSE.uuid()))
+        .when().post(consentRequestsUrl(UG75.uuid()))
         .then().statusCode(400);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000002.name())).isEmpty();
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000002.name())).isEmpty();
   }
 
   @Test
   void givenDuplicateBurs_whenCreateConsentRequests_thenSingleBurRowCreated() throws JsonProcessingException {
-    var createdConsentRequests = postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    var createdConsentRequests = postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder()
             .uid(Uid.CHE102000001.name())
             .burs(List.of(Bur.CODE_99920004.getCode(), Bur.CODE_99920004.getCode()))
@@ -145,7 +144,7 @@ class ConsentRequestCreationForDataRequestConsumerTest {
             tuple(Uid.CHE102000001.name(), Bur.CODE_99920004.getCode(), true)
         );
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name()))
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name()))
         .filteredOn(row -> Bur.CODE_99920004.getCode().equals(row[1]))
         .hasSize(1);
   }
@@ -153,21 +152,21 @@ class ConsentRequestCreationForDataRequestConsumerTest {
   @Test
   void givenExpiredBurConsentRequest_whenCreateConsentRequests_thenNewActiveRowIsAdded() throws JsonProcessingException {
     // Create a first BUR consent request and then expire it, so only a terminated row remains.
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
     )
         .then().statusCode(201);
-    expireBurConsentRequest(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name(), Bur.CODE_99920004.getCode());
+    expireBurConsentRequest(UG75.uuid(), Uid.CHE102000001.name(), Bur.CODE_99920004.getCode());
 
     // The expired row must not block the request; a new active row is created next to it.
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
     )
         .then().statusCode(201);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name()))
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name()))
         .filteredOn(row -> Bur.CODE_99920004.getCode().equals(row[1]))
         .extracting(row -> row[3])
         .containsExactlyInAnyOrder(null, LocalDateTime.of(2026, 1, 1, 0, 0));
@@ -175,14 +174,14 @@ class ConsentRequestCreationForDataRequestConsumerTest {
 
   @Test
   void givenActiveBurConsentRequest_whenCreateConsentRequestsForSameBur_thenBadRequestAndNothingCreated() throws JsonProcessingException {
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
     )
         .then().statusCode(201);
 
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder()
             .uid(Uid.CHE102000001.name())
             .burs(List.of(Bur.CODE_99920004.getCode(), Bur.CODE_99920006.getCode()))
@@ -191,27 +190,27 @@ class ConsentRequestCreationForDataRequestConsumerTest {
         .then().statusCode(400);
 
     // The whole request is rolled back: the second, previously missing BUR must not have been created.
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name()))
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name()))
         .extracting(row -> row[1])
         .doesNotContain(Bur.CODE_99920006.getCode());
   }
 
   @Test
   void givenBurNotBelongingToUid_whenCreateConsentRequests_thenBadRequestAndNothingCreated() throws JsonProcessingException {
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of("A00000000")).build()
     )
         .then().statusCode(400);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name())).isEmpty();
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).isEmpty();
   }
 
   @Test
   void givenMixOfKnownAndUnknownBur_whenCreateConsentRequests_thenBadRequestAndNothingCreated() throws JsonProcessingException {
     // A99920004 belongs to the UID in the AGIS stubs, A00000000 does not.
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder()
             .uid(Uid.CHE102000001.name())
             .burs(List.of(Bur.CODE_99920004.getCode(), "A00000000"))
@@ -220,61 +219,61 @@ class ConsentRequestCreationForDataRequestConsumerTest {
         .then().statusCode(400);
 
     // The BURs are validated before anything is persisted: neither the valid BUR nor the UID row must be created.
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name())).isEmpty();
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).isEmpty();
   }
 
   @Test
   void givenMalformedBur_whenCreateConsentRequests_thenBadRequestAndNothingCreated() throws JsonProcessingException {
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of("A-0000000")).build()
     )
         .then().statusCode(400);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name())).isEmpty();
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).isEmpty();
   }
 
   @Test
   void givenDataRequestWithoutBurBasedProducts_whenCreateConsentRequestsWithBurs_thenBadRequestAndNothingCreated()
       throws JsonProcessingException {
-    // BIO_SUISSE_02 only contains UID-based data products.
-    postAsBioSuisse(
-        BIO_SUISSE_02.uuid(),
+    // ZH22 only contains UID-based data products.
+    postAsBlv(
+        ZH22.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE101000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
     )
         .then().statusCode(400);
 
-    assertThat(consentRequestRows(BIO_SUISSE_02.uuid(), Uid.CHE101000001.name())).isEmpty();
+    assertThat(consentRequestRows(ZH22.uuid(), Uid.CHE101000001.name())).isEmpty();
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"ACTIVE", "PAUSED", "TERMINATION_PENDING"})
   void givenDataRequestStillProvidingData_whenCreateConsentRequests_thenConsentRequestCreated(String stateCode)
       throws JsonProcessingException {
-    setDataRequestState(ACONTROL_BIO_SUISSE.uuid(), stateCode);
+    setDataRequestState(UG75.uuid(), stateCode);
 
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of()).build()
     )
         .then().statusCode(201);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name())).hasSize(1);
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).hasSize(1);
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"IN_REVIEW", "TERMINATED"})
   void givenNonActiveDataRequest_whenCreateConsentRequests_thenBadRequestAndNothingCreated(String stateCode)
       throws JsonProcessingException {
-    setDataRequestState(ACONTROL_BIO_SUISSE.uuid(), stateCode);
+    setDataRequestState(UG75.uuid(), stateCode);
 
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of()).build()
     )
         .then().statusCode(400);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name())).isEmpty();
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).isEmpty();
   }
 
   private void setDataRequestState(UUID dataRequestId, String stateCode) {
@@ -288,9 +287,9 @@ class ConsentRequestCreationForDataRequestConsumerTest {
 
   @Test
   void givenExistingUidConsentRequest_whenCreateConsentRequests_thenUidRowIsNotCreatedAgain() throws JsonProcessingException {
-    // The test data contains a GRANTED UID consent request for CHE101000001 on ACONTROL_BIO_SUISSE.
-    var createdConsentRequests = postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    // The test data contains a GRANTED UID consent request for CHE101000001 on UG75.
+    var createdConsentRequests = postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE101000001.name()).burs(List.of()).build()
     )
         .then().statusCode(201)
@@ -304,15 +303,15 @@ class ConsentRequestCreationForDataRequestConsumerTest {
         )
         .containsExactly(tuple(Uid.CHE101000001.name(), null, false));
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE101000001.name()))
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE101000001.name()))
         .filteredOn(row -> row[1] == null)
         .hasSize(1);
   }
 
   @Test
   void givenDeclinedUidConsentRequest_whenCreateConsentRequestsWithBurs_thenUidStateIsSyncedWithBurs() throws JsonProcessingException {
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of()).build()
     )
         .then().statusCode(201);
@@ -320,18 +319,18 @@ class ConsentRequestCreationForDataRequestConsumerTest {
             UPDATE consent_request SET state_code = 'DECLINED'
             WHERE data_request_id = :dataRequestId AND data_producer_uid = :uid AND data_producer_bur IS NULL
             """)
-        .setParameter("dataRequestId", ACONTROL_BIO_SUISSE.uuid())
+        .setParameter("dataRequestId", UG75.uuid())
         .setParameter("uid", Uid.CHE102000001.name())
         .executeUpdate());
 
-    postAsBioSuisse(
-        ACONTROL_BIO_SUISSE.uuid(),
+    postAsBlv(
+        UG75.uuid(),
         CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
     )
         .then().statusCode(201);
 
     // The new BUR consent request is OPENED, so the UID consent request must follow it.
-    assertThat(consentRequestStates(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name()))
+    assertThat(consentRequestStates(UG75.uuid(), Uid.CHE102000001.name()))
         .extracting(row -> row[0], row -> row[1])
         .containsExactlyInAnyOrder(
             tuple(null, "OPENED"),
@@ -342,15 +341,15 @@ class ConsentRequestCreationForDataRequestConsumerTest {
   @Test
   void givenDataRequestWithoutConsentRequiredProducts_whenCreateConsentRequests_thenLegallyPermittedRowsCreated()
       throws JsonProcessingException {
-    // All data products of BLV_ZO_CONSENT_FREE have consent_required = false.
+    // All data products of FX54 have consent_required = false.
     AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .contentType(JSON)
         .body(MAPPER.writeValueAsString(
             CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()))
-        .when().post(consentRequestsUrl(BLV_ZO_CONSENT_FREE.uuid()))
+        .when().post(consentRequestsUrl(FX54.uuid()))
         .then().statusCode(201);
 
-    assertThat(consentRequestStates(BLV_ZO_CONSENT_FREE.uuid(), Uid.CHE102000001.name()))
+    assertThat(consentRequestStates(FX54.uuid(), Uid.CHE102000001.name()))
         .extracting(row -> row[0], row -> row[1])
         .containsExactlyInAnyOrder(
             tuple(null, "LEGALLY_PERMITTED"),
@@ -360,12 +359,12 @@ class ConsentRequestCreationForDataRequestConsumerTest {
 
   @Test
   void givenDataRequestOfDifferentConsumer_whenCreateConsentRequests_thenNotFound() throws JsonProcessingException {
-    // ACONTROL_BIO_SUISSE does not belong to the CONSUMER_IP_SUISSE test user.
+    // UG75 does not belong to the CONSUMER_IP_SUISSE test user.
     AuthTestUtils.requestAs(CONSUMER_IP_SUISSE)
         .contentType(JSON)
         .body(MAPPER.writeValueAsString(
             CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of()).build()))
-        .when().post(consentRequestsUrl(ACONTROL_BIO_SUISSE.uuid()))
+        .when().post(consentRequestsUrl(UG75.uuid()))
         .then().statusCode(404);
   }
 
@@ -379,14 +378,14 @@ class ConsentRequestCreationForDataRequestConsumerTest {
             .uid(Uid.CHE102000001.name())
             .burs(List.of(Bur.CODE_99920004.getCode()))
             .build()))
-        .when().post(consentRequestsUrl(ACONTROL_BIO_SUISSE.uuid()))
+        .when().post(consentRequestsUrl(UG75.uuid()))
         .then().statusCode(404);
 
-    assertThat(consentRequestRows(ACONTROL_BIO_SUISSE.uuid(), Uid.CHE102000001.name())).isEmpty();
+    assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).isEmpty();
   }
 
-  private Response postAsBioSuisse(UUID dataRequestId, CreateConsentRequestsForUidDto dto) throws JsonProcessingException {
-    return AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
+  private Response postAsBlv(UUID dataRequestId, CreateConsentRequestsForUidDto dto) throws JsonProcessingException {
+    return AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .contentType(JSON)
         .body(MAPPER.writeValueAsString(dto))
         .when().post(consentRequestsUrl(dataRequestId));
