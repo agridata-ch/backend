@@ -1,3 +1,9 @@
+## [1.24.0-rc.5](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.4...v1.24.0-rc.5) (2026-12-01)
+
+### Features
+
+* **contract-revision:** add contract template version to DataRequestDto and ContractRevisionDto ([a5b6665](https://github.com/agridata-ch/backend/commit/a5b6665107d10d32b840718b686b46d849a99db4)), closes [DIGIB2-1859](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1859)
+
 ## [1.24.0-rc.4](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.3...v1.24.0-rc.4) (2026-11-25)
 
 ### Features
