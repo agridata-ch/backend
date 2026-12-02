@@ -47,11 +47,11 @@ class AccessTest {
     AccessTestUtils.assertForbiddenForAllExcept(POST, DataProductControllerV2.PATH + "/1/documents", ContentType.MULTIPART,
         ADMIN_ROLE, PROVIDER_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataProductControllerV2.PATH + "/1/documents",
-        ADMIN_ROLE, PROVIDER_ROLE, PRODUCER_ROLE, SUPPORT_ROLE);
+        ADMIN_ROLE, PROVIDER_ROLE, PRODUCER_ROLE, CONSUMER_ROLE, SUPPORT_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataProductControllerV2.PATH + "/1/documents/2",
         ADMIN_ROLE, PROVIDER_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataProductControllerV2.PATH + "/1/documents/2/download",
-        ADMIN_ROLE, PROVIDER_ROLE, PRODUCER_ROLE, SUPPORT_ROLE);
+        ADMIN_ROLE, PROVIDER_ROLE, PRODUCER_ROLE, CONSUMER_ROLE, SUPPORT_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(DELETE, DataProductControllerV2.PATH + "/1/documents/2",
         ADMIN_ROLE, PROVIDER_ROLE);
   }
