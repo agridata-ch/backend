@@ -1,0 +1,615 @@
+{
+  "relationDepth": "allRelations",
+  "dataAmount": [],
+  "resultOffset": {
+    "from": 0,
+    "to": 2,
+    "totalHits": 2
+  },
+  "personFarmTree": {
+    "relevantPersons": {
+      "person": [
+        {
+          "ktIdP": "FLXXE0001",
+          "agisIdP": 70335002,
+          "uid": "CHE105000001",
+          "personChildRelations": {
+            "personChildRelation": [
+              {
+                "ktIdP": "FLXXE0006",
+                "agisIdP": 70335007,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              },
+              {
+                "ktIdP": "FLXXE0007",
+                "agisIdP": 70335008,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              },
+              {
+                "ktIdP": "FLXXE0008",
+                "agisIdP": 70335009,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "personToFarmRelations": {
+            "personToFarmRelation": [
+              {
+                "ktIdB": "FLXXE0010",
+                "agisIdB": 10377033,
+                "ber": "A99950001",
+                "validSince": "2025-12-11T08:23:31+01:00"
+              }
+            ]
+          },
+          "legalForm": "02",
+          "foundationDate": 0,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "VD",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "organisation": {
+                  "organisationName": "Testgemeinschaft Fiktiv & Platzhalter"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "town": "Bern",
+                  "swissZipCode": 3001,
+                  "postOfficeBoxNumber": 19
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "felix.fiktiv@agis.test.blw.admin.ch"
+            },
+            "phone": [
+              {
+                "phoneNumber": "0000000010"
+              }
+            ]
+          },
+          "validSince": "2025-11-14T08:14:06+01:00"
+        },
+        {
+          "ktIdP": "FLXXE0002",
+          "agisIdP": 70335003,
+          "uid": "CHE105000001",
+          "personChildRelations": {
+            "personChildRelation": [
+              {
+                "ktIdP": "FLXXE0003",
+                "agisIdP": 70335004,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              },
+              {
+                "ktIdP": "FLXXE0009",
+                "agisIdP": 70335010,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "personToFarmRelations": {
+            "personToFarmRelation": [
+              {
+                "ktIdB": "FLXXE0011",
+                "agisIdB": 10377034,
+                "ber": "A99950002",
+                "validSince": "2025-12-11T08:23:31+01:00"
+              },
+              {
+                "ktIdB": "FLXXE0012",
+                "agisIdB": 10377035,
+                "ber": "A99950003",
+                "validSince": "2025-12-11T08:23:31+01:00"
+              }
+            ]
+          },
+          "legalForm": "02",
+          "foundationDate": 2016,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "organisation": {
+                  "organisationName": "Testgemeinschaft Fiktiv & Platzhalter",
+                  "organisationNameAddOn2": "Betriebsgemeinschaft",
+                  "firstName": "Felix",
+                  "lastName": "Fiktiv"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "postOfficeBoxNumber": 19,
+                  "postOfficeBoxText": "Postfach",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "felix.fiktiv@agis.test.blw.admin.ch"
+            },
+            "phone": [
+              {
+                "phoneNumber": "0000000010"
+              }
+            ]
+          },
+          "validSince": "2026-06-29T21:29:58+02:00"
+        }
+      ]
+    },
+    "personRelations": {
+      "person": [
+        {
+          "ktIdP": "FLXXE0003",
+          "agisIdP": 70335004,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0002",
+                "agisIdP": 70335003,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "01",
+          "dateOfBirth": "1969-08-22",
+          "foundationDate": 1969,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "person": {
+                  "firstName": "Peter",
+                  "lastName": "Platzhalter",
+                  "mrMrsExtended": "1"
+                },
+                "addressInformation": {
+                  "street": "Erfundenweg",
+                  "houseNumber": "19",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "peter.platzhalter@agis.test.blw.admin.ch"
+            },
+            "phone": [
+              {
+                "phoneNumber": "0000000011"
+              },
+              {
+                "phoneNumber": "0000000012"
+              }
+            ]
+          },
+          "validSince": "2026-06-29T21:29:58+02:00"
+        },
+        {
+          "ktIdP": "FLXXE0004",
+          "agisIdP": 70335005,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0009",
+                "agisIdP": 70335010,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "01",
+          "dateOfBirth": "1975-10-09",
+          "foundationDate": 1975,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "person": {
+                  "firstName": "Felix",
+                  "lastName": "Fiktiv",
+                  "mrMrsExtended": "1"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "felix.fiktiv@agis.test.blw.admin.ch"
+            },
+            "phone": [
+              {
+                "phoneNumber": "0000000010"
+              }
+            ]
+          },
+          "validSince": "2025-12-09T07:48:48+01:00"
+        },
+        {
+          "ktIdP": "FLXXE0005",
+          "agisIdP": 70335006,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0009",
+                "agisIdP": 70335010,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "01",
+          "dateOfBirth": "1971-11-25",
+          "foundationDate": 1971,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "person": {
+                  "firstName": "Hanna",
+                  "lastName": "Hypothese",
+                  "mrMrsExtended": "1"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "hanna.hypothese@agis.test.blw.admin.ch"
+            },
+            "phone": [
+              {
+                "phoneNumber": "0000000013"
+              }
+            ]
+          },
+          "validSince": "2025-12-09T07:48:48+01:00"
+        },
+        {
+          "ktIdP": "FLXXE0006",
+          "agisIdP": 70335007,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0001",
+                "agisIdP": 70335002,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "01",
+          "dateOfBirth": "1975-10-09",
+          "foundationDate": 1975,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "VD",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "person": {
+                  "firstName": "Felix",
+                  "lastName": "Fiktiv",
+                  "mrMrsExtended": "1"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "felix.fiktiv@agis.test.blw.admin.ch"
+            },
+            "phone": []
+          },
+          "validSince": "2025-04-03T11:15:58+02:00"
+        },
+        {
+          "ktIdP": "FLXXE0007",
+          "agisIdP": 70335008,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0001",
+                "agisIdP": 70335002,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "01",
+          "dateOfBirth": "1969-08-22",
+          "foundationDate": 1969,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "VD",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "person": {
+                  "firstName": "Peter",
+                  "lastName": "Platzhalter",
+                  "mrMrsExtended": "1"
+                },
+                "addressInformation": {
+                  "street": "Erfundenweg",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "phone": []
+          },
+          "validSince": "2025-04-03T11:15:58+02:00"
+        },
+        {
+          "ktIdP": "FLXXE0008",
+          "agisIdP": 70335009,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0001",
+                "agisIdP": 70335002,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "01",
+          "dateOfBirth": "1971-11-25",
+          "foundationDate": 1971,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "VD",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "person": {
+                  "firstName": "Hanna",
+                  "lastName": "Hypothese",
+                  "mrMrsExtended": "1"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "hanna.hypothese@agis.test.blw.admin.ch"
+            },
+            "phone": []
+          },
+          "validSince": "2025-04-03T11:15:58+02:00"
+        },
+        {
+          "ktIdP": "FLXXE0009",
+          "agisIdP": 70335010,
+          "personParentRelations": {
+            "personParentRelation": [
+              {
+                "ktIdP": "FLXXE0002",
+                "agisIdP": 70335003,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "personChildRelations": {
+            "personChildRelation": [
+              {
+                "ktIdP": "FLXXE0004",
+                "agisIdP": 70335005,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              },
+              {
+                "ktIdP": "FLXXE0005",
+                "agisIdP": 70335006,
+                "validSince": "2025-12-11T08:23:33+01:00"
+              }
+            ]
+          },
+          "legalForm": "02",
+          "foundationDate": 2016,
+          "languageOfCorrespondance": "fr",
+          "residenceMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "contact": {
+            "address": {
+              "postalAddress": {
+                "organisation": {
+                  "organisationName": "Fiktiv & Hypothese",
+                  "organisationNameAddOn2": "Messieurs"
+                },
+                "addressInformation": {
+                  "street": "Beispielallee",
+                  "houseNumber": "32",
+                  "postOfficeBoxNumber": 19,
+                  "postOfficeBoxText": "Postfach",
+                  "town": "Bern",
+                  "swissZipCode": 3001
+                }
+              }
+            },
+            "email": {
+              "emailAddress": "felix.fiktiv@agis.test.blw.admin.ch"
+            },
+            "phone": [
+              {
+                "phoneNumber": "0000000010"
+              }
+            ]
+          },
+          "validSince": "2025-12-09T07:48:48+01:00"
+        }
+      ]
+    },
+    "relevantFarms": {
+      "farm": [
+        {
+          "ktIdB": "FLXXE0010",
+          "agisIdB": 10377033,
+          "ber": "A99950001",
+          "uid": "CHE105000001",
+          "atd": 1050001,
+          "farmToPersonRelations": {
+            "farmToPersonRelation": [
+              {
+                "ktIdP": "FLXXE0001",
+                "agisIdP": 70335002,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:31+01:00"
+              }
+            ]
+          },
+          "farmType": "05",
+          "localMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "VD",
+          "addressInformation": {
+            "addressLine3": "Testgemeinschaft Fiktiv & Platzhalter",
+            "street": "Alpweg",
+            "town": "Bern",
+            "swissZipCode": 3001
+          },
+          "coordinatesEast": 2600001,
+          "coordinatesNorth": 1200001,
+          "altitude": 0,
+          "agriculturalZone": "61",
+          "agriculturalArea": "03",
+          "validSince": "2026-02-25T08:14:55+01:00"
+        },
+        {
+          "ktIdB": "FLXXE0011",
+          "agisIdB": 10377034,
+          "ber": "A99950002",
+          "uid": "CHE105000001",
+          "atd": 1050002,
+          "farmType": "06",
+          "localMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "addressInformation": {
+            "addressLine3": "Testgemeinschaft Fiktiv & Platzhalter",
+            "street": "Beispielallee",
+            "houseNumber": "32",
+            "town": "Bern",
+            "swissZipCode": 3001
+          },
+          "coordinatesEast": 2600002,
+          "coordinatesNorth": 1200002,
+          "altitude": 861,
+          "agriculturalZone": "51",
+          "agriculturalArea": "02",
+          "validSince": "2026-06-29T21:30:02+02:00"
+        },
+        {
+          "ktIdB": "FLXXE0012",
+          "agisIdB": 10377035,
+          "ber": "A99950003",
+          "uid": "CHE105000001",
+          "atd": 1050003,
+          "farmToPersonRelations": {
+            "farmToPersonRelation": [
+              {
+                "ktIdP": "FLXXE0002",
+                "agisIdP": 70335003,
+                "uid": "CHE105000001",
+                "validSince": "2025-12-11T08:23:31+01:00"
+              }
+            ]
+          },
+          "farmType": "05",
+          "localMunicipality": {
+            "municipalityName": "Bern",
+            "municipalityId": 351,
+            "cantonFlAbbreviation": "BE"
+          },
+          "canton": "FR",
+          "addressInformation": {
+            "addressLine3": "Testgemeinschaft Fiktiv & Platzhalter",
+            "street": "Sömmerungsweg",
+            "town": "Bern",
+            "swissZipCode": 3001
+          },
+          "coordinatesEast": 2600003,
+          "coordinatesNorth": 1200003,
+          "altitude": 0,
+          "agriculturalZone": "61",
+          "agriculturalArea": "03",
+          "validSince": "2026-06-29T21:30:02+02:00"
+        }
+      ]
+    },
+    "farmRelations": {
+      "farm": []
+    }
+  }
+}
