@@ -1,3 +1,9 @@
+## [1.24.0-rc.7](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.6...v1.24.0-rc.7) (2026-12-02)
+
+### Features
+
+* **bur-authorization:** consider all KT_ID_P of a UID when resolving authorized BURs ([69ec83f](https://github.com/agridata-ch/backend/commit/69ec83f22937fee7546a9bf0aaf9531ef6f90ef0)), closes [DIGIB2-1908](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1908)
+
 ## [1.24.0-rc.6](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.5...v1.24.0-rc.6) (2026-12-02)
 
 ### Bug Fixes
