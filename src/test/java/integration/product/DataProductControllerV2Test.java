@@ -718,8 +718,8 @@ class DataProductControllerV2Test {
 
   @SneakyThrows
   @ParameterizedTest
-  @EnumSource(value = TestUserEnum.class, names = {"PRODUCER_A", "SUPPORT"})
-  void givenActiveProductWithAvailableDocument_whenProducerOrSupportGetsDocuments_thenReturnMetadataAndContent(TestUserEnum user) {
+  @EnumSource(value = TestUserEnum.class, names = {"PRODUCER_A", "CONSUMER_BIO_SUISSE", "SUPPORT"})
+  void givenActiveProductWithAvailableDocument_whenProducerConsumerOrSupportGetsDocuments_thenReturnMetadataAndContent(TestUserEnum user) {
     var dataProductRequest = getDataProductUpdateDto(UUID_5335D715.uuid(), UUID_5D3A4A87.uuid());
     DataProductDto product = AuthTestUtils.requestAs(PROVIDER_1).given().contentType(ContentType.JSON)
         .body(MAPPER.writeValueAsString(dataProductRequest)).when().post(DataProductControllerV2.PATH)
@@ -737,15 +737,16 @@ class DataProductControllerV2Test {
         .then().statusCode(200);
   }
 
-  @Test
-  void givenDraftProductWithDocument_whenProducerGetsDocuments_thenNotFound() {
+  @ParameterizedTest
+  @EnumSource(value = TestUserEnum.class, names = {"PRODUCER_A", "CONSUMER_BIO_SUISSE", "SUPPORT"})
+  void givenDraftProductWithDocument_whenProducerConsumerOrSupportGetsDocuments_thenNotFound(TestUserEnum user) {
     UUID productId = createEmptyDraft(PROVIDER_1);
     DataProductDocumentMetadataDto document = uploadDocument(PROVIDER_1, productId, "report.pdf", SAMPLE_PDF);
     forceScanStatus(document.id(), ch.agridata.product.persistence.DocumentScanStatusEnum.AVAILABLE);
 
-    AuthTestUtils.requestAs(TestUserEnum.PRODUCER_A).when().get(DataProductControllerV2.PATH + "/" + productId + "/documents")
+    AuthTestUtils.requestAs(user).when().get(DataProductControllerV2.PATH + "/" + productId + "/documents")
         .then().statusCode(404);
-    AuthTestUtils.requestAs(TestUserEnum.PRODUCER_A)
+    AuthTestUtils.requestAs(user)
         .when().get(DataProductControllerV2.PATH + "/" + productId + "/documents/" + document.id() + "/download")
         .then().statusCode(404);
   }
@@ -778,8 +779,8 @@ class DataProductControllerV2Test {
   }
 
   @ParameterizedTest
-  @EnumSource(value = TestUserEnum.class, names = {"PRODUCER_A", "SUPPORT"})
-  void givenActiveDataProduct_whenGetDataProductAsProducerOrSupport_thenReturnDataProduct(TestUserEnum user) {
+  @EnumSource(value = TestUserEnum.class, names = {"PRODUCER_A", "CONSUMER_BIO_SUISSE", "SUPPORT"})
+  void givenActiveDataProduct_whenGetDataProductAsProducerConsumerOrSupport_thenReturnDataProduct(TestUserEnum user) {
     UUID activeProductId = TestDataIdentifiers.DataProduct.UUID_085E4B72.uuid();
     DataProductDto fetchedDataProduct =
         AuthTestUtils.requestAs(user).when().get(DataProductControllerV2.PATH + "/" + activeProductId).then().statusCode(200)
@@ -789,13 +790,14 @@ class DataProductControllerV2Test {
   }
 
   @SneakyThrows
-  @Test
-  void givenDraftDataProduct_whenGetDataProductAsProducer_thenReturnNotFound() {
+  @ParameterizedTest
+  @EnumSource(value = TestUserEnum.class, names = {"PRODUCER_A", "CONSUMER_BIO_SUISSE", "SUPPORT"})
+  void givenDraftDataProduct_whenGetDataProductAsProducerConsumerOrSupport_thenReturnNotFound(TestUserEnum user) {
     DataProductUpdateDto dataProductRequest = DataProductUpdateDto.builder().restClientPathTemplate(JsonNullable.of("/test")).build();
     DataProductDto draftDataProduct = AuthTestUtils.requestAs(ADMIN).given().contentType(ContentType.JSON)
         .body(MAPPER.writeValueAsString(dataProductRequest)).when().post(DataProductControllerV2.PATH)
         .then().statusCode(201).extract().as(DataProductDto.class);
-    AuthTestUtils.requestAs(TestUserEnum.PRODUCER_A).when().get(DataProductControllerV2.PATH + "/" + draftDataProduct.id())
+    AuthTestUtils.requestAs(user).when().get(DataProductControllerV2.PATH + "/" + draftDataProduct.id())
         .then().statusCode(404);
   }
 
@@ -1039,15 +1041,6 @@ class DataProductControllerV2Test {
         .get(DataProductControllerV2.PATH + "/" + productId + "/documents/" + UUID.randomUUID() + "/download")
         .then()
         .statusCode(404);
-  }
-
-  @Test
-  void givenConsumer_whenDownload_thenForbidden() {
-    AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when()
-        .get(DataProductControllerV2.PATH + "/" + UUID.randomUUID() + "/documents/" + UUID.randomUUID() + "/download")
-        .then()
-        .statusCode(403);
   }
 
   @ParameterizedTest

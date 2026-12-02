@@ -98,7 +98,6 @@ public class DataProductControllerV2 {
       case ADMIN -> dataProductQueryService.getDataProductAsAdmin(dataProductId);
       case PROVIDER -> dataProductQueryService.getDataProductAsProvider(dataProductId);
       case PRODUCER, CONSUMER, SUPPORT -> dataProductQueryService.getActiveProductById(dataProductId);
-      default -> throw new ForbiddenException();
     };
   }
 
@@ -268,10 +267,10 @@ public class DataProductControllerV2 {
   @Operation(
       operationId = "getDataProductDocumentsMetadata",
       description = "Retrieves metadata for all documents of a data product. Accessible to the owning provider and admins. "
-          + "Producers and support users only see available documents of active data products."
+          + "Producers, consumers and support users only see available documents of active data products."
   )
   @Produces(MediaType.APPLICATION_JSON)
-  @RolesAllowed({PROVIDER_ROLE, ADMIN_ROLE, PRODUCER_ROLE, SUPPORT_ROLE})
+  @RolesAllowed({PROVIDER_ROLE, ADMIN_ROLE, PRODUCER_ROLE, CONSUMER_ROLE, SUPPORT_ROLE})
   @EnableActingRoleHolder
   public List<DataProductDocumentMetadataDto> getDataProductDocumentsMetadata(
       @PathParam("id") UUID dataProductId
@@ -279,8 +278,7 @@ public class DataProductControllerV2 {
     return switch (actingRoleHolder.getRole()) {
       case PROVIDER -> dataProductDocumentService.getDataProductDocumentsMetadataAsProvider(dataProductId);
       case ADMIN -> dataProductDocumentService.getDataProductDocumentsMetadataAsAdmin(dataProductId);
-      case PRODUCER, SUPPORT -> dataProductDocumentService.getPublicDataProductDocumentsMetadata(dataProductId);
-      default -> throw new ForbiddenException();
+      case PRODUCER, CONSUMER, SUPPORT -> dataProductDocumentService.getPublicDataProductDocumentsMetadata(dataProductId);
     };
   }
 
@@ -313,10 +311,10 @@ public class DataProductControllerV2 {
   @Operation(
       operationId = "getDataProductDocument",
       description = "Downloads the content of a data product document. Accessible to the owning provider and admins. "
-          + "Producers and support users can only download available documents of active data products."
+          + "Producers, consumers and support users can only download available documents of active data products."
   )
   @Produces(MediaType.APPLICATION_OCTET_STREAM)
-  @RolesAllowed({PROVIDER_ROLE, ADMIN_ROLE, PRODUCER_ROLE, SUPPORT_ROLE})
+  @RolesAllowed({PROVIDER_ROLE, ADMIN_ROLE, PRODUCER_ROLE, CONSUMER_ROLE, SUPPORT_ROLE})
   @EnableActingRoleHolder
   public RestResponse<byte[]> getDataProductDocument(
       @PathParam("id") UUID dataProductId,
@@ -325,8 +323,7 @@ public class DataProductControllerV2 {
     DocumentDownloadDto document = switch (actingRoleHolder.getRole()) {
       case PROVIDER -> dataProductDocumentService.getDataProductDocumentAsProvider(dataProductId, documentId);
       case ADMIN -> dataProductDocumentService.getDataProductDocumentAsAdmin(dataProductId, documentId);
-      case PRODUCER, SUPPORT -> dataProductDocumentService.getPublicDataProductDocument(dataProductId, documentId);
-      default -> throw new ForbiddenException();
+      case PRODUCER, CONSUMER, SUPPORT -> dataProductDocumentService.getPublicDataProductDocument(dataProductId, documentId);
     };
     return RestResponse.ResponseBuilder
         .ok(document.content(), MediaType.APPLICATION_OCTET_STREAM_TYPE)
