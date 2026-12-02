@@ -1,9 +1,11 @@
 package integration.user;
 
+import static ch.agridata.user.dto.FarmTypeEnum.BETRIEBSGEMEINSCHAFT;
 import static ch.agridata.user.dto.FarmTypeEnum.BETRIEBSZWEIGGEMEINSCHAFT;
 import static ch.agridata.user.dto.FarmTypeEnum.GANZJAHRESBETRIEB;
 import static ch.agridata.user.dto.FarmTypeEnum.PRODUKTIONSSTAETTE;
 import static ch.agridata.user.dto.FarmTypeEnum.SCHLACHTBETRIEB;
+import static ch.agridata.user.dto.FarmTypeEnum.SOEMMERUNGSBETRIEB;
 import static ch.agridata.user.dto.FarmTypeEnum.TIERHALTUNG;
 import static integration.testutils.TestUserEnum.ADMIN;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -74,6 +76,16 @@ class BurAuthorizationTest {
                 bur(Bur.CODE_99940003.getCode(), SCHLACHTBETRIEB, Uid.CHE104000002.name(), RELATION_SINCE),
                 // no farm-to-person relation, resolved via the person-to-farm relation
                 bur(Bur.CODE_99940004.getCode(), SCHLACHTBETRIEB, Uid.CHE104000002.name(), RELATION_SINCE)
+            )),
+        // registered in two cantons: one KT_ID_P per canton (FLXXE0001 VD, FLXXE0002 FR), same UID
+        Arguments.of(
+            Uid.CHE105000001.name(), List.of(
+                // relation of the first KT_ID_P
+                bur(Bur.CODE_99950001.getCode(), SOEMMERUNGSBETRIEB, Uid.CHE105000001.name(), RELATION_SINCE),
+                // no farm-to-person relation, resolved via the person-to-farm relation of the second KT_ID_P
+                bur(Bur.CODE_99950002.getCode(), BETRIEBSGEMEINSCHAFT, Uid.CHE105000001.name(), RELATION_SINCE),
+                // relation of the second KT_ID_P
+                bur(Bur.CODE_99950003.getCode(), SOEMMERUNGSBETRIEB, Uid.CHE105000001.name(), RELATION_SINCE)
             )));
   }
 

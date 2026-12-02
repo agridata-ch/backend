@@ -174,6 +174,7 @@ public class TestDataIdentifiers {
     CHE103000001("Max Mustermann", NATUERLICHE_PERSON),
     CHE103000002("Testfirma GmbH", EINFACHE_GESELLSCHAFT),
     CHE104000002("Testbetrieb AG", AKTIENGESELLSCHAFT),
+    CHE105000001("Testgemeinschaft Fiktiv & Platzhalter", EINFACHE_GESELLSCHAFT),
     ZZZ199984051("Lara Beispiel", EQUIDENEIGENTUEMER),
     ZZZ199984068("Nico Demomann", EQUIDENEIGENTUEMER),
 
@@ -201,7 +202,10 @@ public class TestDataIdentifiers {
     CODE_99930004("A99930004"),
     CODE_99930005("A99930005"),
     CODE_99940003("A99940003"),
-    CODE_99940004("A99940004");
+    CODE_99940004("A99940004"),
+    CODE_99950001("A99950001"),
+    CODE_99950002("A99950002"),
+    CODE_99950003("A99950003");
 
     private final String code;
 

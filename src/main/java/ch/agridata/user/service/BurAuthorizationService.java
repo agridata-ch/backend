@@ -13,12 +13,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.NotFoundException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
  * Resolves BURs authorized for a given UID by querying external register data. It maps register farms into BUR DTOs and determines the
  * start date of the UID-to-BUR relation, falling back to the parent farm when AGIS does not deliver a relation for a farm.
  *
- * @CommentLastReviewed 2026-08-10
+ * @CommentLastReviewed 2026-12-02
  */
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -58,16 +59,16 @@ public class BurAuthorizationService {
   public List<BurDto> resolveAuthorizedBursFromPersonFarmTree(@NonNull String uid, @NonNull AgisPersonFarmTreeType personFarmTree) {
     var farms = AgisPersonFarmTreeUtils.getRelevantFarms(personFarmTree);
     // Normally the UID alone is enough to match farm-to-person relations. But AGIS sometimes omits the UID on the person object,
-    // so we also need the KT_ID_P as a second identifier. We therefore resolve the person from relevantPersons and read its KT_ID_P.
-    // Since AGIS was queried by this UID, we assume the returned person is the one with that UID: we match on the UID and accept the
-    // person whose UID is missing.
-    var person = AgisPersonFarmTreeUtils.findRelevantPersonByUid(personFarmTree, uid);
+    // so we also need the KT_ID_P as a second identifier. We therefore resolve the persons from relevantPersons and read their KT_ID_P.
+    // A producer registered in several cantons is delivered once per canton (one KT_ID_P each, same UID), so all of them are considered.
+    // Since AGIS was queried by this UID, we match on the UID and accept persons whose UID is missing.
+    var persons = AgisPersonFarmTreeUtils.findRelevantPersonsByUid(personFarmTree, uid);
     var resolutionContext = new ResolutionContext(
         uid,
-        person.map(AgisPersonType::getKtIdP),
+        persons.stream().map(AgisPersonType::getKtIdP).filter(Objects::nonNull).collect(Collectors.toSet()),
         AgisPersonFarmTreeUtils.indexFarmsByBer(farms),
         AgisPersonFarmTreeUtils.indexParentsByChildBer(farms),
-        person.map(AgisPersonFarmTreeUtils::indexPersonToFarmValidSince).orElseGet(HashMap::new)
+        AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(persons)
     );
 
     return farms.stream()
@@ -120,7 +121,7 @@ public class BurAuthorizationService {
    * Rule 1: Sometimes not set due to a current (2026) AGIS bug, likely fix early 2027
    */
   private Optional<LocalDateTime> findFarmToPersonDate(AgisFarmType farm, ResolutionContext context) {
-    return AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, context.targetUid(), context.targetKtIdP().orElse(null));
+    return AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, context.targetUid(), context.targetKtIdPs());
   }
 
   /**
@@ -157,7 +158,7 @@ public class BurAuthorizationService {
    */
   private record ResolutionContext(
       String targetUid,
-      Optional<String> targetKtIdP,
+      Set<String> targetKtIdPs,
       Map<String, AgisFarmType> farmsByBer,
       Map<String, BurParentLinkDto> parentByChildBer,
       Map<String, LocalDateTime> personToFarmValidSince
