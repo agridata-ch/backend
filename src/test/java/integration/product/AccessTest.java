@@ -33,7 +33,7 @@ class AccessTest {
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataProductControllerV2.PATH,
         ADMIN_ROLE, PROVIDER_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataProductControllerV2.PATH + "/1",
-        ADMIN_ROLE, PROVIDER_ROLE, PRODUCER_ROLE, SUPPORT_ROLE);
+        ADMIN_ROLE, PROVIDER_ROLE, PRODUCER_ROLE, CONSUMER_ROLE, SUPPORT_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(POST, DataProductControllerV2.PATH,
         ADMIN_ROLE, PROVIDER_ROLE);
     AccessTestUtils.assertForbiddenForAllExcept(PUT, DataProductControllerV2.PATH + "/1",
