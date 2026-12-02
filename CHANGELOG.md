@@ -1,3 +1,9 @@
+## [1.24.0-rc.8](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.7...v1.24.0-rc.8) (2026-12-02)
+
+### Bug Fixes
+
+* **product:** allow consumer to get product information ([d9f1fed](https://github.com/agridata-ch/backend/commit/d9f1fed18eae08aabd902691c6db075c8fd0a403)), closes [DIGIB2-1838](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1838)
+
 ## [1.24.0-rc.7](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.6...v1.24.0-rc.7) (2026-12-02)
 
 ### Features
