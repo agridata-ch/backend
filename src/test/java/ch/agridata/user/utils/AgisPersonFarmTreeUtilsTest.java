@@ -20,6 +20,7 @@ import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -128,7 +129,7 @@ class AgisPersonFarmTreeUtilsTest {
   void givenPersonToFarmRelationForTargetUid_whenIndexPersonToFarmValidSince_thenIndexedByBer() {
     var person = person(UID, farmRelation("A99910002", VALID_SINCE));
 
-    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(person);
+    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(List.of(person));
 
     assertThat(result).containsEntry("A99910002", LOCAL_VALID_SINCE);
   }
@@ -137,7 +138,7 @@ class AgisPersonFarmTreeUtilsTest {
   void givenPersonWithoutPersonToFarmRelations_whenIndexPersonToFarmValidSince_thenResultIsEmpty() {
     var person = new AgisPersonType().uid(UID);
 
-    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(person);
+    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(List.of(person));
 
     assertThat(result).isEmpty();
   }
@@ -146,7 +147,7 @@ class AgisPersonFarmTreeUtilsTest {
   void givenRelationWithNullBerOrValidSince_whenIndexPersonToFarmValidSince_thenRelationIsSkipped() {
     var person = person(UID, farmRelation(null, VALID_SINCE), farmRelation("A99910002", null));
 
-    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(person);
+    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(List.of(person));
 
     assertThat(result).isEmpty();
   }
@@ -155,7 +156,7 @@ class AgisPersonFarmTreeUtilsTest {
   void givenTwoRelationsForSameBer_whenIndexPersonToFarmValidSince_thenFirstOneWins() {
     var person = person(UID, farmRelation("A99910002", VALID_SINCE), farmRelation("A99910002", OTHER_VALID_SINCE));
 
-    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(person);
+    var result = AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(List.of(person));
 
     assertThat(result).containsEntry("A99910002", LOCAL_VALID_SINCE);
   }
@@ -182,19 +183,19 @@ class AgisPersonFarmTreeUtilsTest {
   void givenFarmToPersonRelationForUid_whenGetFarmToPersonRelationValidSince_thenValidSinceReturned() {
     var farm = farm("A99910002").farmToPersonRelations(farmToPersonRelations(relation(UID, VALID_SINCE)));
 
-    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, null)).contains(LOCAL_VALID_SINCE);
+    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, Set.of())).contains(LOCAL_VALID_SINCE);
   }
 
   @Test
   void givenFarmToPersonRelationForOtherUid_whenGetFarmToPersonRelationValidSince_thenEmpty() {
     var farm = farm("A99910002").farmToPersonRelations(farmToPersonRelations(relation(OTHER_UID, VALID_SINCE)));
 
-    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, null)).isEmpty();
+    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, Set.of())).isEmpty();
   }
 
   @Test
   void givenFarmWithoutFarmToPersonRelations_whenGetFarmToPersonRelationValidSince_thenEmpty() {
-    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm("A99910002"), UID, null)).isEmpty();
+    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm("A99910002"), UID, Set.of())).isEmpty();
   }
 
   @Test
@@ -202,7 +203,26 @@ class AgisPersonFarmTreeUtilsTest {
     var farm = farm("A99910002")
         .farmToPersonRelations(farmToPersonRelations(relation(UID, null), relation(UID, VALID_SINCE)));
 
-    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, null)).contains(LOCAL_VALID_SINCE);
+    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, Set.of())).contains(LOCAL_VALID_SINCE);
+  }
+
+  @Test
+  void givenFarmToPersonRelationForOneOfSeveralKtIdPs_whenGetFarmToPersonRelationValidSince_thenValidSinceReturned() {
+    var farm = farm("A99910002")
+        .farmToPersonRelations(farmToPersonRelations(new AgisKtIdPRelationType().ktIdP("GR456").validSince(VALID_SINCE)));
+
+    assertThat(AgisPersonFarmTreeUtils.getFarmToPersonRelationValidSince(farm, UID, Set.of("SG123", "GR456"))).contains(LOCAL_VALID_SINCE);
+  }
+
+  @Test
+  void givenSeveralPersonsWithSameUid_whenFindRelevantPersonsByUid_thenAllMatchingReturned() {
+    var personSg = person(UID).ktIdP("SG123");
+    var personGr = person(null).ktIdP("GR456");
+    var other = person(OTHER_UID).ktIdP("LU789");
+
+    var result = AgisPersonFarmTreeUtils.findRelevantPersonsByUid(personFarmTree(List.of(), List.of(personSg, personGr, other)), UID);
+
+    assertThat(result).containsExactly(personSg, personGr);
   }
 
   private static AgisPersonFarmTreeType personFarmTree(List<AgisFarmType> farms, List<AgisPersonType> persons) {

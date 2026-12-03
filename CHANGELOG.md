@@ -1,3 +1,57 @@
+## [1.24.0-rc.9](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.8...v1.24.0-rc.9) (2026-12-03)
+
+### Bug Fixes
+
+* **product:** allow consumer to list and download documents of data-products ([ea199b9](https://github.com/agridata-ch/backend/commit/ea199b9bfd831cd2e0d8f5b67a83e7be2682f9b9)), closes [DIGIB2-1838](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1838)
+
+## [1.24.0-rc.8](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.7...v1.24.0-rc.8) (2026-12-02)
+
+### Bug Fixes
+
+* **product:** allow consumer to get product information ([d9f1fed](https://github.com/agridata-ch/backend/commit/d9f1fed18eae08aabd902691c6db075c8fd0a403)), closes [DIGIB2-1838](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1838)
+
+## [1.24.0-rc.7](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.6...v1.24.0-rc.7) (2026-12-02)
+
+### Features
+
+* **bur-authorization:** consider all KT_ID_P of a UID when resolving authorized BURs ([69ec83f](https://github.com/agridata-ch/backend/commit/69ec83f22937fee7546a9bf0aaf9531ef6f90ef0)), closes [DIGIB2-1908](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1908)
+
+## [1.24.0-rc.6](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.5...v1.24.0-rc.6) (2026-12-02)
+
+### Bug Fixes
+
+* **trivy:** fix trivy vulnerabilities ([71636cd](https://github.com/agridata-ch/backend/commit/71636cd92975c892241df7f333f8235d46bfdb7d))
+
+## [1.24.0-rc.5](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.4...v1.24.0-rc.5) (2026-12-01)
+
+### Features
+
+* **contract-revision:** add contract template version to DataRequestDto and ContractRevisionDto ([a5b6665](https://github.com/agridata-ch/backend/commit/a5b6665107d10d32b840718b686b46d849a99db4)), closes [DIGIB2-1859](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1859)
+
+## [1.24.0-rc.4](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.3...v1.24.0-rc.4) (2026-11-25)
+
+### Features
+
+* **data-request:** termination pending state no longer stops cr creation ([be22a28](https://github.com/agridata-ch/backend/commit/be22a2807aec16a49af7ac0b0e4ffa16d6ce65ef)), closes [DIGIB2-1835](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1835)
+
+## [1.24.0-rc.3](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.2...v1.24.0-rc.3) (2026-11-25)
+
+### Features
+
+* **farm-overview:** add farm-overview request ([14c9d90](https://github.com/agridata-ch/backend/commit/14c9d90d8a2654bd58438665b297462c3d27c83b)), closes [DIGIB2-1827](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1827)
+
+## [1.24.0-rc.2](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.1...v1.24.0-rc.2) (2026-11-24)
+
+### Features
+
+* **contract-template:** add endpoint to access contract template versions ([f40d930](https://github.com/agridata-ch/backend/commit/f40d930a46d05ce293afc39bc7cd94d4123eb71e)), closes [DIGIB2-1858](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1858)
+
+## [1.24.0-rc.1](https://github.com/agridata-ch/backend/compare/v1.23.0...v1.24.0-rc.1) (2026-11-23)
+
+### Features
+
+* **agreement:** add versioning for contract-template ([9bda23a](https://github.com/agridata-ch/backend/commit/9bda23a3d635c02ebe80195e5e059271dcb1648e)), closes [DIGIB2-1857](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1857)
+
 ## [1.23.0](https://github.com/agridata-ch/backend/compare/v1.22.0...v1.23.0) (2026-11-19)
 
 ### Features

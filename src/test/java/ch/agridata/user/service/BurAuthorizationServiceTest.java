@@ -39,7 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
  * Unit tests for {@link BurAuthorizationService}. They verify how register farms are mapped to BUR DTOs, focusing on the three rules used to
  * resolve the relation start date: the farm-to-person relation, the person-to-farm relation and the fallback via the parent farm.
  *
- * @CommentLastReviewed 2026-08-10
+ * @CommentLastReviewed 2026-12-02
  */
 @ExtendWith(MockitoExtension.class)
 class BurAuthorizationServiceTest {
@@ -214,6 +214,35 @@ class BurAuthorizationServiceTest {
   }
 
   @Test
+  void givenPersonWithKtIdPInSeveralCantons_whenGetAuthorizedBurs_thenFarmsOfAllKtIdPsReturned() {
+    var farmSg = farm(PARENT_BER).farmToPersonRelations(farmToPersonRelations(ktIdPRelation("SG123", VALID_SINCE)));
+    var farmGr = farm(CHILD_BER).farmToPersonRelations(farmToPersonRelations(ktIdPRelation("GR456", LATER)));
+    var personSg = new AgisPersonType().ktIdP("SG123");
+    var personGr = new AgisPersonType().ktIdP("GR456").uid(UID);
+    when(agisApi.fetchRegisterDataForUid(UID)).thenReturn(responseWithPersons(List.of(farmSg, farmGr), List.of(personSg, personGr)));
+
+    assertThat(burAuthorizationService.getAuthorizedBurs(UID))
+        .extracting(BurDto::bur, BurDto::relationSince)
+        .containsExactly(
+            tuple(PARENT_BER, localDateTime(8, 23, 31)),
+            tuple(CHILD_BER, localDateTime(9, 0, 0)));
+  }
+
+  @Test
+  void givenPersonToFarmRelationsSpreadOverSeveralKtIdPs_whenGetAuthorizedBurs_thenFarmsOfAllKtIdPsReturned() {
+    var personSg = person(UID, farmRelation(PARENT_BER, VALID_SINCE)).ktIdP("SG123");
+    var personGr = person(UID, farmRelation(CHILD_BER, LATER)).ktIdP("GR456");
+    when(agisApi.fetchRegisterDataForUid(UID))
+        .thenReturn(responseWithPersons(List.of(farm(PARENT_BER), farm(CHILD_BER)), List.of(personSg, personGr)));
+
+    assertThat(burAuthorizationService.getAuthorizedBurs(UID))
+        .extracting(BurDto::bur, BurDto::relationSince)
+        .containsExactly(
+            tuple(PARENT_BER, localDateTime(8, 23, 31)),
+            tuple(CHILD_BER, localDateTime(9, 0, 0)));
+  }
+
+  @Test
   void givenNoPersonFarmTree_whenGetAuthorizedBurs_thenThrowExternalWebServiceException() {
     when(agisApi.fetchRegisterDataForUid(UID)).thenReturn(new AgisPersonFarmResponseType());
 
@@ -245,10 +274,14 @@ class BurAuthorizationServiceTest {
   }
 
   private static AgisPersonFarmResponseType response(List<AgisFarmType> farms, AgisPersonType person) {
+    return responseWithPersons(farms, person == null ? List.of() : List.of(person));
+  }
+
+  private static AgisPersonFarmResponseType responseWithPersons(List<AgisFarmType> farms, List<AgisPersonType> persons) {
     var personFarmTree = new AgisPersonFarmTreeType().relevantFarms(new AgisRelevantFarms().farm(farms));
 
-    if (person != null) {
-      personFarmTree.relevantPersons(new AgisRelevantPersons().person(List.of(person)));
+    if (!persons.isEmpty()) {
+      personFarmTree.relevantPersons(new AgisRelevantPersons().person(persons));
     }
 
     return new AgisPersonFarmResponseType().personFarmTree(personFarmTree);
@@ -277,6 +310,10 @@ class BurAuthorizationServiceTest {
 
   private static AgisKtIdPRelationType relation(String uid, OffsetDateTime validSince) {
     return new AgisKtIdPRelationType().uid(uid).validSince(validSince);
+  }
+
+  private static AgisKtIdPRelationType ktIdPRelation(String ktIdP, OffsetDateTime validSince) {
+    return new AgisKtIdPRelationType().ktIdP(ktIdP).validSince(validSince);
   }
 
   private static AgisKtIdBRelationType farmRelation(String ber, OffsetDateTime validSince) {

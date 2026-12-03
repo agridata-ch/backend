@@ -1,17 +1,22 @@
 package ch.agridata.user.utils;
 
+import ch.agridata.agis.dto.AgisAddressType;
+import ch.agridata.agis.dto.AgisContactType;
 import ch.agridata.agis.dto.AgisFarmChildRelations;
 import ch.agridata.agis.dto.AgisFarmParentRelations;
 import ch.agridata.agis.dto.AgisFarmToPersonRelations;
 import ch.agridata.agis.dto.AgisFarmType;
 import ch.agridata.agis.dto.AgisKtIdBRelationType;
 import ch.agridata.agis.dto.AgisKtIdPRelationType;
+import ch.agridata.agis.dto.AgisMailAddressType;
+import ch.agridata.agis.dto.AgisPersonFarmResponseType;
 import ch.agridata.agis.dto.AgisPersonFarmTreeType;
 import ch.agridata.agis.dto.AgisPersonToFarmRelations;
 import ch.agridata.agis.dto.AgisPersonType;
 import ch.agridata.agis.dto.AgisRelevantFarms;
+import ch.agridata.agis.dto.AgisRelevantPersons;
+import ch.agridata.common.exceptions.ExternalWebServiceException;
 import ch.agridata.user.dto.BurParentLinkDto;
-import jakarta.annotation.Nullable;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
@@ -20,12 +25,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.Set;
 
 /**
  * Utils for navigating {@link AgisPersonFarmTreeType} and {@link AgisFarmType}
  *
- * @CommentLastReviewed 2026-08-10
+ * @CommentLastReviewed 2026-12-02
  */
 public class AgisPersonFarmTreeUtils {
 
@@ -64,12 +69,14 @@ public class AgisPersonFarmTreeUtils {
     }
   }
 
-  public static Map<String, LocalDateTime> indexPersonToFarmValidSince(AgisPersonType person) {
+  public static Map<String, LocalDateTime> indexPersonToFarmValidSince(List<AgisPersonType> persons) {
     var validSinceByBer = new HashMap<String, LocalDateTime>();
 
-    Optional.ofNullable(person.getPersonToFarmRelations())
+    persons.stream()
+        .map(AgisPersonType::getPersonToFarmRelations)
+        .filter(Objects::nonNull)
         .map(AgisPersonToFarmRelations::getPersonToFarmRelation)
-        .stream()
+        .filter(Objects::nonNull)
         .flatMap(List::stream)
         .forEach(relation -> {
           if (relation.getBer() != null && relation.getValidSince() != null) {
@@ -80,12 +87,13 @@ public class AgisPersonFarmTreeUtils {
     return validSinceByBer;
   }
 
-  public static Optional<LocalDateTime> getFarmToPersonRelationValidSince(AgisFarmType farm, String uid, @Nullable String ktIdP) {
-    Predicate<AgisKtIdPRelationType> filterPredicate = ktIdP != null
-        ? relation -> uid.equals(relation.getUid()) || ktIdP.equals(relation.getKtIdP())
-        : relation -> uid.equals(relation.getUid());
+  /**
+   * Matches farm-to-person relations by UID or by one of the person's KT_ID_P. A person registered in several cantons has one KT_ID_P per
+   * canton, all sharing the same UID.
+   */
+  public static Optional<LocalDateTime> getFarmToPersonRelationValidSince(AgisFarmType farm, String uid, Set<String> ktIdPs) {
     return AgisPersonFarmTreeUtils.getFarmToPersonRelations(farm).stream()
-        .filter(filterPredicate)
+        .filter(relation -> uid.equals(relation.getUid()) || relation.getKtIdP() != null && ktIdPs.contains(relation.getKtIdP()))
         .map(AgisKtIdPRelationType::getValidSince)
         .filter(Objects::nonNull)
         .map(OffsetDateTime::toLocalDateTime)
@@ -114,5 +122,34 @@ public class AgisPersonFarmTreeUtils {
     return Optional.ofNullable(farm.getFarmChildRelations())
         .map(AgisFarmChildRelations::getFarmChildRelation)
         .orElseGet(List::of);
+  }
+
+  /**
+   * Returns the relevant persons of a tree fetched by UID. A person registered in several cantons is delivered once per canton, each with
+   * its own KT_ID_P but the same UID. AGIS sometimes omits the UID on the person object, so persons without UID are accepted as well.
+   */
+  public static List<AgisPersonType> findRelevantPersonsByUid(AgisPersonFarmTreeType personFarmTree, String uid) {
+    return Optional.ofNullable(personFarmTree.getRelevantPersons())
+        .map(AgisRelevantPersons::getPerson)
+        .stream()
+        .flatMap(List::stream)
+        .filter(p -> p.getUid() == null || p.getUid().equals(uid))
+        .toList();
+  }
+
+  public static Optional<AgisPersonType> findRelevantPersonByUid(AgisPersonFarmTreeType personFarmTree, String uid) {
+    return findRelevantPersonsByUid(personFarmTree, uid).stream().findFirst();
+  }
+
+  public static AgisPersonFarmTreeType getPersonFarmTree(AgisPersonFarmResponseType response) {
+    return Optional.ofNullable(response)
+        .map(AgisPersonFarmResponseType::getPersonFarmTree)
+        .orElseThrow(() -> new ExternalWebServiceException("invalid response from AGIS: no personFarmTree found", null));
+  }
+
+  public static Optional<AgisMailAddressType> getPostalAddress(AgisPersonType person) {
+    return Optional.ofNullable(person.getContact())
+        .map(AgisContactType::getAddress)
+        .map(AgisAddressType::getPostalAddress);
   }
 }
