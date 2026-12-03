@@ -1,3 +1,9 @@
+## [1.24.0-rc.9](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.8...v1.24.0-rc.9) (2026-12-03)
+
+### Bug Fixes
+
+* **product:** allow consumer to list and download documents of data-products ([ea199b9](https://github.com/agridata-ch/backend/commit/ea199b9bfd831cd2e0d8f5b67a83e7be2682f9b9)), closes [DIGIB2-1838](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1838)
+
 ## [1.24.0-rc.8](https://github.com/agridata-ch/backend/compare/v1.24.0-rc.7...v1.24.0-rc.8) (2026-12-02)
 
 ### Bug Fixes
