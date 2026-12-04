@@ -73,7 +73,7 @@ class DataRequestTest {
   void givenConsumer_whenGetDataRequests_thenOnlyConsumerDataRequestsReturned() {
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when().get(DataRequestController.PATH_V1).then()
         .statusCode(200)
-        .body("size()", equalTo(6));
+        .body("size()", equalTo(13));
   }
 
   @Test
@@ -82,7 +82,7 @@ class DataRequestTest {
         .statusCode(201).extract().path("id");
     AuthTestUtils.requestAs(ADMIN).when().get(DataRequestController.PATH_V1).then()
         .statusCode(200)
-        .body("size()", equalTo(12));
+        .body("size()", equalTo(22));
   }
 
   @Test
@@ -102,18 +102,18 @@ class DataRequestTest {
   }
 
   @Test
-  void givenProvider_whenGetActiveDataRequests_thenOnlyActiveRequestsForThatProviderAreReturned() {
+  void givenProvider_whenGetDataRequests_thenOnlyRelevantRequestsOfThatProviderAreReturned() {
     createDataRequest().then()
         .statusCode(201).extract().path("id");
     AuthTestUtils.requestAs(PROVIDER_1).when().get(DataRequestController.PATH_V1).then()
         .statusCode(200)
-        .body("size()", equalTo(9));
+        .body("size()", equalTo(11));
   }
 
   @Test
   void givenExistingDataRequestWithDifferentUID_whenGetDataRequest_thenReturnNotFound() {
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.IP_SUISSE_01)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.SQ83)
         .then()
         .statusCode(404);
   }
@@ -121,7 +121,7 @@ class DataRequestTest {
   @Test
   void givenExistingDataRequestAndAdmin_whenGetDataRequest_thenReturnFound() {
     AuthTestUtils.requestAs(ADMIN).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.IP_SUISSE_01)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.SQ83)
         .then()
         .statusCode(200);
   }
@@ -129,7 +129,7 @@ class DataRequestTest {
   @Test
   void givenExistingDataRequestAndProvider_whenGetDataRequest_thenReturnFound() {
     AuthTestUtils.requestAs(PROVIDER_1).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.IP_SUISSE_01)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.SQ83)
         .then()
         .statusCode(200);
   }
@@ -160,7 +160,7 @@ class DataRequestTest {
   @Test
   void givenExistingActiveDataRequestAndConsumer_whenDeleteDataRequest_thenReturnBadRequest() {
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
-        .delete(DataRequestController.PATH_V1 + "/" + DataRequest.BIO_SUISSE_01)
+        .delete(DataRequestController.PATH_V1 + "/" + DataRequest.BK68)
         .then()
         .statusCode(400);
   }
@@ -187,7 +187,7 @@ class DataRequestTest {
   @Test
   void givenExistingDraftDataRequestAndAdmin_whenGetDataRequest_thenReturnNotFound() {
     AuthTestUtils.requestAs(ADMIN).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BIO_SUISSE_DRAFT)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.PD17)
         .then()
         .statusCode(404);
   }
@@ -206,13 +206,13 @@ class DataRequestTest {
   void givenExistingId_whenGetDataRequest_thenReturnRequest() {
 
     DataRequestDto dataRequestDto = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BIO_SUISSE_01)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BK68)
         .then()
         .statusCode(200)
         .extract().as(new TypeRef<>() {
         });
 
-    var expectedDataRequest = TestDataLoader.of(dataRequestRepository).load(DataRequest.BIO_SUISSE_01);
+    var expectedDataRequest = TestDataLoader.of(dataRequestRepository).load(DataRequest.BK68);
 
     assertThat(dataRequestDto).usingRecursiveComparison().ignoringExpectedNullFields().isEqualTo(DataRequestDto.builder()
         .id(expectedDataRequest.getId())
@@ -251,7 +251,7 @@ class DataRequestTest {
   @Test
   void givenDataRequestWithUidBasedProductsOnly_whenGetDataRequest_thenBurPresentIsFalse() {
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BIO_SUISSE_01)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BK68)
         .then()
         .statusCode(200)
         .body("burPresent", equalTo(false));
@@ -260,7 +260,7 @@ class DataRequestTest {
   @Test
   void givenDataRequestWithBurBasedProducts_whenGetDataRequest_thenBurPresentIsTrue() {
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.ACONTROL_BIO_SUISSE)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.EN31)
         .then()
         .statusCode(200)
         .body("burPresent", equalTo(true));
@@ -504,7 +504,7 @@ class DataRequestTest {
 
   @Test
   void givenAdminUpdatesValidRedirectUriRegexWithInvalidPattern_thenBadRequest() {
-    updateValidRedirectUriRegex(DataRequest.BIO_SUISSE_01.toString(), "(", ADMIN)
+    updateValidRedirectUriRegex(DataRequest.BK68.toString(), "(", ADMIN)
         .then()
         .statusCode(400);
   }
@@ -513,13 +513,13 @@ class DataRequestTest {
   void givenAdminUpdatesValidRedirectUriRegex_whenConsumerReadsOwnDataRequest_thenRegexIsVisible() {
     String regex = "^https:\\/\\/consumer\\.example\\.ch(\\/.*)?$";
 
-    updateValidRedirectUriRegex(DataRequest.BIO_SUISSE_01.toString(), regex, ADMIN)
+    updateValidRedirectUriRegex(DataRequest.BK68.toString(), regex, ADMIN)
         .then()
         .statusCode(200)
         .body("validRedirectUriRegex", equalTo(regex));
 
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
-        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BIO_SUISSE_01)
+        .get(DataRequestController.PATH_V1 + "/" + DataRequest.BK68)
         .then()
         .statusCode(200)
         .body("validRedirectUriRegex", equalTo(regex));

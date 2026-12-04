@@ -65,7 +65,7 @@ class ConsentRequestAggregationTest {
     AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
         .then().statusCode(200)
-        .body("size()", equalTo(11))
+        .body("size()", equalTo(10))
         .extract().as(new TypeRef<>() {
         });
   }
@@ -78,30 +78,67 @@ class ConsentRequestAggregationTest {
         .extract().as(new TypeRef<>() {
         });
 
-    var bioSuisse01 = aggregations.stream()
-        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid()))
+    var en31 = aggregations.stream()
+        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.EN31.uuid()))
         .findFirst()
         .orElseThrow();
 
-    assertThat(bioSuisse01.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.DECLINED);
-    assertThat(bioSuisse01.requestDate()).isEqualTo(LocalDate.of(2025, 3, 14));
-    assertThat(bioSuisse01.showStateAsMigrated()).isTrue();
-    assertThat(bioSuisse01.showStateAsMigratedFromMaf()).isTrue();
-    assertThat(bioSuisse01.showStateAsMigratedFromTvd()).isFalse();
+    assertThat(en31.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.PARTIALLY_OPENED);
+    assertThat(en31.requestDate()).isEqualTo(LocalDate.of(2026, 6, 5));
+    assertThat(en31.showStateAsMigratedFromMaf()).isFalse();
+    assertThat(en31.showStateAsMigratedFromTvd()).isFalse();
 
-    assertThat(bioSuisse01.consentRequests())
+    // ordered by id
+    assertThat(en31.consentRequests())
         .extracting(ConsentRequestAggregationSummaryDto.ConsentRequestStateDto::id)
         .containsExactly(
-            TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001.uuid(),
-            TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid()
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910004.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910003.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910002.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001.uuid()
         );
+  }
+
+  @Test
+  void givenProducer_whenGetConsentRequestAggregationsWithMafMigration_thenOnlyMafMigrationFlagIsSet() {
+    List<ConsentRequestAggregationSummaryDto> aggregations = AuthTestUtils.requestAs(PRODUCER_A)
+        .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
+        .then().statusCode(200)
+        .extract().as(new TypeRef<>() {
+        });
+
+    var jp09 = aggregations.stream()
+        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.JP09.uuid()))
+        .findFirst()
+        .orElseThrow();
+
+    assertThat(jp09.showStateAsMigratedFromMaf()).isTrue();
+    assertThat(jp09.showStateAsMigratedFromTvd()).isFalse();
+  }
+
+  @Test
+  void givenProducer_whenGetConsentRequestAggregationWithMafMigration_thenOnlyMafMigrationFlagIsSet() {
+    ConsentRequestAggregationDto jp09 = AuthTestUtils.requestAs(PRODUCER_A)
+        .when().get(
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.JP09.uuid()
+                + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
+        )
+        .then().statusCode(200)
+        .extract().as(ConsentRequestAggregationDto.class);
+
+    assertThat(jp09.showStateAsMigratedFromMaf()).isTrue();
+    assertThat(jp09.showStateAsMigratedFromTvd()).isFalse();
+    assertThat(jp09.consentRequests())
+        .isNotEmpty()
+        .extracting(ConsentRequestProducerViewV2Dto::showStateAsMigratedFromMaf)
+        .containsOnly(true);
   }
 
   @Test
   void givenProducer_whenGetConsentRequestAggregationWithUnknownDataProducerUid_thenReturn404() {
     AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(
-            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid()
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.BK68.uuid()
                 + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE102000001
         )
         .then().statusCode(404);
@@ -109,45 +146,48 @@ class ConsentRequestAggregationTest {
 
   @Test
   void givenProducer_whenGetConsentRequestAggregation_thenReturn200AndFullDetailsWithDataProducerBurSetForBurAndNullForUid() {
-    ConsentRequestAggregationDto bioSuisse01 = AuthTestUtils.requestAs(PRODUCER_A)
+    ConsentRequestAggregationDto en31 = AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(
-            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid()
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.EN31.uuid()
                 + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
         )
         .then().statusCode(200)
         .extract().as(ConsentRequestAggregationDto.class);
 
     var uidConsentRequest = findConsentRequest(
-        bioSuisse01.consentRequests(),
-        TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001.uuid()
+        en31.consentRequests(),
+        TestDataIdentifiers.ConsentRequest.EN31_CHE101000001.uuid()
     );
     var burConsentRequest = findConsentRequest(
-        bioSuisse01.consentRequests(),
-        TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid()
+        en31.consentRequests(),
+        TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910003.uuid()
     );
 
     assertThat(uidConsentRequest.dataProducerBur()).isNull();
     assertThat(burConsentRequest.dataProducerBur()).isEqualTo(TestDataIdentifiers.Bur.CODE_99910003.getCode());
 
-    assertThat(bioSuisse01.consentRequests())
+    assertThat(en31.consentRequests())
         .extracting(ConsentRequestProducerViewV2Dto::id)
         .containsExactlyInAnyOrder(
-            TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001.uuid(),
-            TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid()
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910002.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910003.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910004.uuid()
         );
-    assertThat(bioSuisse01.consentRequests())
+    assertThat(en31.consentRequests())
         .extracting(ConsentRequestProducerViewV2Dto::stateCode)
-        .containsOnly(ConsentRequestStateEnum.DECLINED);
+        .containsExactlyInAnyOrder(
+            ConsentRequestStateEnum.GRANTED,
+            ConsentRequestStateEnum.GRANTED,
+            ConsentRequestStateEnum.OPENED,
+            ConsentRequestStateEnum.DECLINED
+        );
 
-    assertThat(bioSuisse01.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.DECLINED);
-    assertThat(bioSuisse01.requestDate()).isEqualTo(LocalDate.of(2025, 3, 14));
-    assertThat(bioSuisse01.showStateAsMigrated()).isTrue();
-    assertThat(bioSuisse01.showStateAsMigratedFromMaf()).isTrue();
-    assertThat(bioSuisse01.showStateAsMigratedFromTvd()).isFalse();
-    assertThat(bioSuisse01.consentRequests())
-        .extracting(ConsentRequestProducerViewV2Dto::showStateAsMigratedFromMaf)
-        .containsOnly(true);
-    assertThat(bioSuisse01.lastStateChangeDate()).isEqualTo(LocalDateTime.of(2025, 3, 20, 14, 25));
+    assertThat(en31.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.PARTIALLY_OPENED);
+    assertThat(en31.requestDate()).isEqualTo(LocalDate.of(2026, 6, 5));
+    assertThat(en31.showStateAsMigratedFromMaf()).isFalse();
+    assertThat(en31.showStateAsMigratedFromTvd()).isFalse();
+    assertThat(en31.lastStateChangeDate()).isEqualTo(LocalDateTime.of(2026, 6, 8, 14, 30));
   }
 
   @Test
@@ -159,7 +199,7 @@ class ConsentRequestAggregationTest {
         });
 
     var blv01 = aggregations.stream()
-        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.BLV_1.uuid()))
+        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.UG75.uuid()))
         .findFirst()
         .orElseThrow();
 
@@ -172,7 +212,7 @@ class ConsentRequestAggregationTest {
   void givenProducer_whenGetConsentRequestAggregationWithTvdMigration_thenOnlyTvdMigrationFlagIsSet() {
     ConsentRequestAggregationDto blv01 = AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(
-            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.BLV_1.uuid()
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.UG75.uuid()
                 + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
         )
         .then().statusCode(200)
@@ -208,7 +248,8 @@ class ConsentRequestAggregationTest {
 
   @Test
   void givenWithdrawnConsentRequests_whenGetConsentRequestAggregations_thenAggregationHidden() {
-    withdrawAs(CONSUMER_BIO_SUISSE, TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid());
+    // A99910003 is already withdrawn, withdrawing A99910002 withdraws the UID consent request as well
+    withdrawAs(CONSUMER_BLV_1, TestDataIdentifiers.ConsentRequest.UG75_CHE101000001_A99910002.uuid());
 
     List<ConsentRequestAggregationSummaryDto> aggregations = AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
@@ -217,18 +258,18 @@ class ConsentRequestAggregationTest {
         });
 
     assertThat(aggregations)
-        .hasSize(10)
+        .hasSize(9)
         .extracting(ConsentRequestAggregationSummaryDto::id)
-        .doesNotContain(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid());
+        .doesNotContain(TestDataIdentifiers.DataRequest.UG75.uuid());
   }
 
   @Test
   void givenWithdrawnConsentRequests_whenGetConsentRequestAggregation_thenReturn404() {
-    withdrawAs(CONSUMER_BIO_SUISSE, TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid());
+    withdrawAs(CONSUMER_BLV_1, TestDataIdentifiers.ConsentRequest.UG75_CHE101000001_A99910002.uuid());
 
     AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(
-            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid()
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.UG75.uuid()
                 + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
         )
         .then().statusCode(404);
@@ -236,7 +277,7 @@ class ConsentRequestAggregationTest {
 
   @Test
   void givenPartiallyWithdrawnConsentRequests_whenGetConsentRequestAggregations_thenOnlyRemainingConsentRequestsShown() {
-    withdrawAs(CONSUMER_BLV_1, TestDataIdentifiers.ConsentRequest.BLV_1_CHE101000001_99910002.uuid());
+    withdrawAs(CONSUMER_BIO_SUISSE, TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910004.uuid());
 
     List<ConsentRequestAggregationSummaryDto> aggregations = AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
@@ -244,38 +285,40 @@ class ConsentRequestAggregationTest {
         .extract().as(new TypeRef<>() {
         });
 
-    var blv01 = aggregations.stream()
-        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.BLV_1.uuid()))
+    var en31 = aggregations.stream()
+        .filter(aggregation -> aggregation.id().equals(TestDataIdentifiers.DataRequest.EN31.uuid()))
         .findFirst()
         .orElseThrow();
 
-    assertThat(blv01.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.GRANTED);
-    assertThat(blv01.consentRequests())
+    assertThat(en31.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.PARTIALLY_OPENED);
+    assertThat(en31.consentRequests())
         .extracting(ConsentRequestAggregationSummaryDto.ConsentRequestStateDto::id)
         .containsExactlyInAnyOrder(
-            TestDataIdentifiers.ConsentRequest.BLV_1_CHE101000001.uuid(),
-            TestDataIdentifiers.ConsentRequest.BLV_1_CHE101000001_99910003.uuid()
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910002.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910003.uuid()
         );
   }
 
   @Test
   void givenPartiallyWithdrawnConsentRequests_whenGetConsentRequestAggregation_thenOnlyRemainingConsentRequestsShown() {
-    withdrawAs(CONSUMER_BLV_1, TestDataIdentifiers.ConsentRequest.BLV_1_CHE101000001_99910002.uuid());
+    withdrawAs(CONSUMER_BIO_SUISSE, TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910004.uuid());
 
-    ConsentRequestAggregationDto blv01 = AuthTestUtils.requestAs(PRODUCER_A)
+    ConsentRequestAggregationDto en31 = AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(
-            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.BLV_1.uuid()
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.EN31.uuid()
                 + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
         )
         .then().statusCode(200)
         .extract().as(ConsentRequestAggregationDto.class);
 
-    assertThat(blv01.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.GRANTED);
-    assertThat(blv01.consentRequests())
+    assertThat(en31.stateCode()).isEqualTo(ConsentRequestAggregationStateEnum.PARTIALLY_OPENED);
+    assertThat(en31.consentRequests())
         .extracting(ConsentRequestProducerViewV2Dto::id)
         .containsExactlyInAnyOrder(
-            TestDataIdentifiers.ConsentRequest.BLV_1_CHE101000001.uuid(),
-            TestDataIdentifiers.ConsentRequest.BLV_1_CHE101000001_99910003.uuid()
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910002.uuid(),
+            TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910003.uuid()
         );
   }
 
@@ -314,8 +357,8 @@ class ConsentRequestAggregationTest {
                                     'it', 'Sorveglianza legalmente prescritta della salute degli animali e prevenzione delle epizoozie.'),
                  'ACTIVE', '2025-03-11 09:27:55'::timestamp, 'Bern', 'CH',
                  'Bundesamt für Lebensmittelsicherheit und Veterinärwesen BLV',
-                 jsonb_build_object('de', 'BLV', 'fr', 'OSAV', 'it', 'USAV'), 'Schwarzenburgstrasse 155', '3003',
-                 '+41 58 463 30 33', 'info@blv.admin.ch', 'Alle Tierhalter',
+                 jsonb_build_object('de', 'BLV', 'fr', 'OSAV', 'it', 'USAV'), 'Musterweg 2', '3001',
+                 '+41 12 345 67 89', 'info@blv.admin.ch', 'Alle Tierhalter',
                  'COLLECTIVE_SIGNATURE', 'COLLECTIVE_SIGNATURE', '[]'::jsonb)
               """)
           .setParameter("id", dataRequestId)

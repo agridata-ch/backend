@@ -129,7 +129,7 @@ Rules:
 - Access-control tests: `AccessTestUtils.assertForbiddenForAllExcept(GET, path, PRODUCER_ROLE, ADMIN_ROLE)`.
     - Put them in the `AccessTest` of the endpoint's package (e.g. `integration.agreement.AccessTest`), one entry per endpoint, never in
       feature tests. Add one for every new or changed endpoint.
-- Type-safe test fixture IDs live in `TestDataIdentifiers` (e.g., `TestDataIdentifiers.DataRequest.BIO_SUISSE_01`).
+- Type-safe test fixture IDs live in `TestDataIdentifiers` (e.g., `TestDataIdentifiers.DataRequest.BK68`).
 
 ---
 

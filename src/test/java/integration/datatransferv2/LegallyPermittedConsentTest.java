@@ -55,12 +55,12 @@ class LegallyPermittedConsentTest {
   void givenConsentFreeProductWithoutConsent_whenFetchedTwice_thenOkAndSingleLegallyPermittedConsentRequestCreated() {
     stubAgisFarmForBur();
 
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO_CONSENT_FREE.uuid(), PRODUCER_UID)).isEmpty();
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.FX54.uuid(), PRODUCER_UID)).isEmpty();
 
-    fetchProduct(DataRequest.BLV_ZO_CONSENT_FREE.uuid()).then().statusCode(200);
+    fetchProduct(DataRequest.FX54.uuid()).then().statusCode(200);
     legallyPermittedService.awaitAllProcessed();
 
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO_CONSENT_FREE.uuid(), PRODUCER_UID))
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.FX54.uuid(), PRODUCER_UID))
         .hasSize(2)
         .extracting(
             ConsentRequestFundamentalViewEntity::getDataProducerUid,
@@ -83,21 +83,21 @@ class LegallyPermittedConsentTest {
                 SystemActorEnum.LEGALLY_PERMITTED_CONSENT.getUserId()));
 
     // A repeated fetch must not create a duplicate
-    fetchProduct(DataRequest.BLV_ZO_CONSENT_FREE.uuid()).then().statusCode(200);
+    fetchProduct(DataRequest.FX54.uuid()).then().statusCode(200);
     legallyPermittedService.awaitAllProcessed();
 
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO_CONSENT_FREE.uuid(), PRODUCER_UID)).hasSize(2);
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.FX54.uuid(), PRODUCER_UID)).hasSize(2);
   }
 
   @Test
   void givenUidBasedConsentFreeProductWithoutConsent_whenFetched_thenOkAndUidLevelLegallyPermittedConsentRequestCreated() {
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO_CONSENT_FREE.uuid(), UID_BASED_PRODUCER_UID)).isEmpty();
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.FX54.uuid(), UID_BASED_PRODUCER_UID)).isEmpty();
 
-    fetchUidBasedProduct(DataRequest.BLV_ZO_CONSENT_FREE.uuid()).then().statusCode(200);
+    fetchUidBasedProduct(DataRequest.FX54.uuid()).then().statusCode(200);
     legallyPermittedService.awaitAllProcessed();
 
     // UID-based flow: producer identity is the supplied UID, so no BUR resolution is recorded
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO_CONSENT_FREE.uuid(), UID_BASED_PRODUCER_UID))
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.FX54.uuid(), UID_BASED_PRODUCER_UID))
         .hasSize(1)
         .extracting(
             ConsentRequestFundamentalViewEntity::getDataProducerBur,
@@ -114,24 +114,24 @@ class LegallyPermittedConsentTest {
   @Test
   void givenLegallyPermittedBurConsentRequest_whenGrantedConsentRequestsQueriedByBur_thenItCountsAsConsent() {
     stubAgisFarmForBur();
-    fetchProduct(DataRequest.BLV_ZO_CONSENT_FREE.uuid()).then().statusCode(200);
+    fetchProduct(DataRequest.FX54.uuid()).then().statusCode(200);
     legallyPermittedService.awaitAllProcessed();
 
     // Otherwise EnsureValidConsentForProducerBursTask re-enqueues the consent request on every fetch
     assertThat(consentRequestApi.getGrantedConsentRequestsOfDataRequestsAndProducersBurs(
-        List.of(DataRequest.BLV_ZO_CONSENT_FREE.uuid()), List.of(PRODUCER_BUR)))
+        List.of(DataRequest.FX54.uuid()), List.of(PRODUCER_BUR)))
         .extracting(ConsentRequestFundamentalViewDto::dataProducerBur, ConsentRequestFundamentalViewDto::grantedDataPeriodFrom)
         .containsExactly(tuple(PRODUCER_BUR, RELATION_SINCE.toLocalDate()));
   }
 
   @Test
   void givenLegallyPermittedUidConsentRequest_whenGrantedConsentRequestsQueriedByUid_thenItCountsAsConsent() {
-    fetchUidBasedProduct(DataRequest.BLV_ZO_CONSENT_FREE.uuid()).then().statusCode(200);
+    fetchUidBasedProduct(DataRequest.FX54.uuid()).then().statusCode(200);
     legallyPermittedService.awaitAllProcessed();
 
     // Otherwise EnsureValidConsentForProducerUidsTask re-enqueues the consent request on every fetch
     assertThat(consentRequestApi.getGrantedConsentRequestsOfDataRequestsAndProducersUids(
-        List.of(DataRequest.BLV_ZO_CONSENT_FREE.uuid()), List.of(UID_BASED_PRODUCER_UID.name())))
+        List.of(DataRequest.FX54.uuid()), List.of(UID_BASED_PRODUCER_UID.name())))
         .extracting(ConsentRequestFundamentalViewDto::dataProducerUid)
         .containsExactly(UID_BASED_PRODUCER_UID.name());
   }
@@ -145,11 +145,11 @@ class LegallyPermittedConsentTest {
 
   @Test
   void givenConsentFreeProductWithForeignDataRequestId_whenFetched_thenForbiddenAndNoConsentRequestCreated() {
-    // BLV_ZO belongs to the consumer but does not cover the consent-free product
-    fetchProduct(DataRequest.BLV_ZO.uuid()).then().statusCode(403);
+    // UG75 is an active data request of the consumer but does not cover the consent-free product
+    fetchProduct(DataRequest.UG75.uuid()).then().statusCode(403);
     legallyPermittedService.awaitAllProcessed();
 
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO.uuid(), PRODUCER_UID)).isEmpty();
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.UG75.uuid(), PRODUCER_UID)).isEmpty();
     wireMock.verifyThat(0, WireMock.anyRequestedFor(WireMock.urlPathMatching(".*/api-zo/.*")));
   }
 
@@ -161,10 +161,10 @@ class LegallyPermittedConsentTest {
         .willReturn(WireMock.aResponse().withStatus(500)));
 
     // The transfer response is unaffected by the failing asynchronous BUR resolution
-    fetchProduct(DataRequest.BLV_ZO_CONSENT_FREE.uuid()).then().statusCode(200);
+    fetchProduct(DataRequest.FX54.uuid()).then().statusCode(200);
     legallyPermittedService.awaitAllProcessed();
 
-    assertThat(legallyPermittedConsentRequestRows(DataRequest.BLV_ZO_CONSENT_FREE.uuid(), PRODUCER_UID)).isEmpty();
+    assertThat(legallyPermittedConsentRequestRows(DataRequest.FX54.uuid(), PRODUCER_UID)).isEmpty();
   }
 
   private void stubAgisFarmForBur() {
