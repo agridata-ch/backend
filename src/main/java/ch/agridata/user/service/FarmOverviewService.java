@@ -2,6 +2,7 @@ package ch.agridata.user.service;
 
 import ch.agridata.agis.api.AgisApi;
 import ch.agridata.agis.dto.AgisFarmType;
+import ch.agridata.tvd.api.TvdApi;
 import ch.agridata.user.dto.BurDto;
 import ch.agridata.user.dto.FarmOverviewDto;
 import ch.agridata.user.mapper.FarmOverviewMapper;
@@ -19,15 +20,17 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Builds the farm overview ("Mein Betrieb") of a company: the company with its name and address, and every BUR the company is authorized
- * for with its KT_ID_B, farm type and address. Equid owners (UIDs starting with "ZZZ") are not known to AGIS, so they get the company only.
+ * for with its KT_ID_B, farm type and address. Equid owners (UIDs starting with "ZZZ") are not known to AGIS, so their company (name and
+ * address) is loaded from TVD and they get no farms. The same TVD lookup is used if AGIS has no register data for a UID.
  *
- * @CommentLastReviewed 2026-11-23
+ * @CommentLastReviewed 2026-12-01
  */
 @ApplicationScoped
 @RequiredArgsConstructor
 public class FarmOverviewService {
 
   private final AgisApi agisApi;
+  private final TvdApi tvdApi;
   private final UidAuthorizationService uidAuthorizationService;
   private final BurAuthorizationService burAuthorizationService;
   private final FarmOverviewMapper farmOverviewMapper;
@@ -47,14 +50,16 @@ public class FarmOverviewService {
   private FarmOverviewDto getFarmOverview(String uid, @Nullable String knownName) {
     // AGIS only accepts UIDs starting with "CHE"; equid owners have a "ZZZ" UID from Identitas and no BURs.
     if (uid.startsWith("ZZZ")) {
-      return new FarmOverviewDto(farmOverviewMapper.toCompanyDto(uid, knownName, null), List.of());
+      return getEquidOwnerOverview(uid).orElseGet(
+          () -> new FarmOverviewDto(farmOverviewMapper.toCompanyDto(uid, knownName, null), List.of()));
     }
 
     var personFarmTree = AgisPersonFarmTreeUtils.getPersonFarmTree(agisApi.fetchRegisterDataForUid(uid));
 
     var person = AgisPersonFarmTreeUtils.findRelevantPersonByUid(personFarmTree, uid);
     if (person.isEmpty() && AgisPersonFarmTreeUtils.getRelevantFarms(personFarmTree).isEmpty()) {
-      throw new NotFoundException("No register data found for uid " + uid);
+      // AGIS knows nothing about this UID, it may still be an equid owner with a CHE UID.
+      return getEquidOwnerOverview(uid).orElseThrow(() -> new NotFoundException("No register data found for uid " + uid));
     }
     var postalAddress = person.flatMap(AgisPersonFarmTreeUtils::getPostalAddress);
     var name = Optional.ofNullable(knownName).or(() -> postalAddress.flatMap(farmOverviewMapper::toName)).orElse(null);
@@ -70,5 +75,9 @@ public class FarmOverviewService {
         .toList();
 
     return new FarmOverviewDto(company, farms);
+  }
+
+  private Optional<FarmOverviewDto> getEquidOwnerOverview(String uid) {
+    return tvdApi.fetchLegalUnit(uid).map(legalUnit -> new FarmOverviewDto(farmOverviewMapper.toCompanyDto(legalUnit), List.of()));
   }
 }

@@ -1,0 +1,14 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/tvd/animal-tracing/v1.0/customer/legalunits/ZZZ199984068"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "tvd-animal-tracing-api/legalunit_ZZZ199984068.json",
+    "headers": {
+      "Content-Type": "application/json"
+    }
+  }
+}

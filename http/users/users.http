@@ -34,6 +34,33 @@ Content-Type: application/json
     })
 %}
 
+### get farm overview of a farmer
+GET {{baseUrl}}/user/v1/uids/CHE101000001/farm-overview
+Authorization: Bearer {{$auth.token("producer-a")}}
+Content-Type: application/json
+
+> {%
+    client.test("Get farm overview of a farmer", function () {
+        client.assert(response.status === 200, "Expected Response status is 200, got: " + response.status)
+        client.assert(response.body.company.uid === "CHE101000001", "Expected company uid CHE101000001, got: " + response.body.company.uid)
+        client.assert(response.body.farms.length > 0, "Expected Response to contain farms")
+    })
+%}
+
+### get farm overview of an equid owner (name and address from TVD, no farms)
+GET {{baseUrl}}/user/v1/uids/ZZZ199984068/farm-overview
+Authorization: Bearer {{$auth.token("producer-e")}}
+Content-Type: application/json
+
+> {%
+    client.test("Get farm overview of an equid owner", function () {
+        client.assert(response.status === 200, "Expected Response status is 200, got: " + response.status)
+        client.assert(response.body.company.name === "Nico Demomann", "Expected company name Nico Demomann, got: " + response.body.company.name)
+        client.assert(response.body.company.address.town === "Bern", "Expected company town Bern, got: " + JSON.stringify(response.body.company.address))
+        client.assert(response.body.farms.length === 0, "Expected Response to contain no farms, got: " + response.body.farms.length)
+    })
+%}
+
 ### set preferences
 PUT {{baseUrl}}/user/v1/preferences
 Authorization: Bearer {{$auth.token("producer-a")}}
@@ -53,5 +80,3 @@ Content-Type: application/json
         client.assert(response.status === 201, "Expected Response status is 201, got: " + response.status)
     })
 %}
-
-

@@ -1,0 +1,16 @@
+{
+  "$type": "LegalUnitPersonPublicResponse",
+  "lastName": "Demomann",
+  "firstName": "Nico",
+  "uid": "ZZZ199984068",
+  "address": {
+    "street": "Pferdeweg",
+    "houseNumber": "7a",
+    "zipCode": "3014",
+    "town": "Bern",
+    "country": "CH",
+    "postOfficeBoxNumber": 2,
+    "postOfficeBoxText": "Postfach",
+    "attentionOfAddressLine": null
+  }
+}

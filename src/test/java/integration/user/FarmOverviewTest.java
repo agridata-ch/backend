@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 class FarmOverviewTest {
 
   private static final String PATH = UserController.PATH + "/uids/{uid}/farm-overview";
+  private static final String LEGAL_UNIT_PATH = "/tvd/animal-tracing/v1.0/customer/legalunits/";
 
   WireMock wireMock;
 
@@ -83,18 +84,61 @@ class FarmOverviewTest {
   }
 
   @Test
-  void givenEquidOwnerUid_whenGetFarmOverview_thenReturnCompanyWithoutFarms() {
+  void givenEquidOwnerUid_whenGetFarmOverview_thenReturnCompanyFromTvdWithoutFarms() {
     var result = AuthTestUtils.requestAs(PRODUCER_E).when().get(PATH, Uid.ZZZ199984068.name())
         .then().statusCode(200).extract().as(FarmOverviewDto.class);
 
     assertThat(result).isEqualTo(new FarmOverviewDto(
-        CompanyDto.builder().uid(Uid.ZZZ199984068.name()).name("Nico Demomann").build(), List.of()));
+        CompanyDto.builder()
+            .uid(Uid.ZZZ199984068.name())
+            .name("Nico Demomann")
+            .address(AddressDto.builder()
+                .street("Pferdeweg").houseNumber("7a").postOfficeBox("Postfach 2").zipCode("3014").town("Bern").build())
+            .build(),
+        List.of()));
   }
 
   @Test
-  void givenAdminAndUnknownUid_whenGetFarmOverview_thenNotFound() {
+  void givenTvdUnavailable_whenGetFarmOverviewOfEquidOwner_thenReturnCompanyWithoutAddress() {
+    var uid = "ZZZ199984051";
+    wireMock.register(WireMock.get(WireMock.urlPathEqualTo(LEGAL_UNIT_PATH + uid))
+        .atPriority(1)
+        .willReturn(WireMock.serverError()));
+
+    var result = AuthTestUtils.requestAs(ADMIN).when().get(PATH, uid)
+        .then().statusCode(200).extract().as(FarmOverviewDto.class);
+
+    assertThat(result).isEqualTo(new FarmOverviewDto(CompanyDto.builder().uid(uid).build(), List.of()));
+    wireMock.verifyThat(2, WireMock.getRequestedFor(WireMock.urlPathEqualTo(LEGAL_UNIT_PATH + uid)));
+  }
+
+  @Test
+  void givenCheUidUnknownToAgisButKnownToTvd_whenGetFarmOverview_thenReturnCompanyFromTvd() {
+    var uid = "CHE999999999";
+    wireMock.register(WireMock.get(WireMock.urlPathEqualTo(LEGAL_UNIT_PATH + uid))
+        .atPriority(1)
+        .willReturn(WireMock.okJson("{\"uid\":\"" + uid + "\",\"firstName\":\"Patrick\",\"lastName\":\"Fake\","
+            + "\"address\":{\"street\":\"Stallweg\",\"houseNumber\":\"1\",\"zipCode\":\"3000\",\"town\":\"Bern\",\"country\":\"CH\"}}")));
+
+    var result = AuthTestUtils.requestAs(ADMIN).when().get(PATH, uid)
+        .then().statusCode(200).extract().as(FarmOverviewDto.class);
+
+    assertThat(result).isEqualTo(new FarmOverviewDto(
+        CompanyDto.builder()
+            .uid(uid)
+            .name("Patrick Fake")
+            .address(AddressDto.builder().street("Stallweg").houseNumber("1").zipCode("3000").town("Bern").build())
+            .build(),
+        List.of()
+    ));
+  }
+
+  @Test
+  void givenAdminAndUnknownUid_whenGetFarmOverview_thenNotFoundAndTvdIsAskedOnlyOnce() {
     AuthTestUtils.requestAs(ADMIN).when().get(PATH, "CHE999999999")
         .then().statusCode(404);
+
+    wireMock.verifyThat(1, WireMock.getRequestedFor(WireMock.urlPathEqualTo(LEGAL_UNIT_PATH + "CHE999999999")));
   }
 
   @Test
