@@ -4,6 +4,7 @@ import static ch.agridata.agreement.dto.ConsentRequestStateEnum.DECLINED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.GRANTED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.OPENED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.WITHDRAWN;
+import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECISION_REVERTED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECLINED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_GRANTED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_REOPENED;
@@ -106,7 +107,7 @@ class ConsentRequestStatusChangeTest {
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
       assertThat(log.getEntityTypeCode()).isEqualTo(CONSENT_REQUEST.name());
       assertThat(log.getEntityId()).isEqualTo(updatedRequest.id());
-      assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_REOPENED.name());
+      assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_DECISION_REVERTED.name());
     });
   }
 
@@ -144,14 +145,44 @@ class ConsentRequestStatusChangeTest {
   }
 
   @Test
-  void givenWithdrawnConsentRequest_whenProducerUpdatesStatus_thenNotFound() {
+  void givenWithdrawnConsentRequest_whenProducerGrants_thenBadRequest() {
     var requestId = ConsentRequest.JP09_CHE102000002.uuid();
     updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
 
-    updateConsentRequestStatus(requestId, GRANTED, 404);
+    updateConsentRequestStatus(requestId, GRANTED, 400);
 
     var unchangedRequest = TestDataLoader.of(consentRequestRepository).load(requestId);
     assertThat(unchangedRequest.getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.WITHDRAWN);
+  }
+
+  @Test
+  void givenWithdrawnConsentRequest_whenProducerReopens_thenOpenedAndReopeningAuditLogged() {
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
+
+    updateConsentRequestStatus(requestId, OPENED, 204);
+
+    assertReopened(requestId);
+  }
+
+  @Test
+  void givenWithdrawnConsentRequest_whenConsumerReopens_thenOpenedAndReopeningAuditLogged() {
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
+
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, OPENED, 204);
+
+    assertReopened(requestId);
+  }
+
+  private void assertReopened(UUID requestId) {
+    var reopenedRequest = TestDataLoader.of(consentRequestRepository).load(requestId);
+    assertThat(reopenedRequest.getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.OPENED);
+    assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
+      assertThat(log.getEntityTypeCode()).isEqualTo(CONSENT_REQUEST.name());
+      assertThat(log.getEntityId()).isEqualTo(requestId);
+      assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_REOPENED.name());
+    });
   }
 
   @Test
@@ -173,13 +204,17 @@ class ConsentRequestStatusChangeTest {
         }).stream().filter(filter).findFirst().orElseThrow(NotFoundException::new);
   }
 
-  private void updateConsentRequestStatus(UUID id, ConsentRequestStateEnum newStatus,
-                                          int expectedStatusCode) {
+  private void updateConsentRequestStatus(
+      UUID id, ConsentRequestStateEnum newStatus,
+      int expectedStatusCode
+  ) {
     updateConsentRequestStatusAs(PRODUCER_B, id, newStatus, expectedStatusCode);
   }
 
-  private void updateConsentRequestStatusAs(TestUserEnum user, UUID id, ConsentRequestStateEnum newStatus,
-                                            int expectedStatusCode) {
+  private void updateConsentRequestStatusAs(
+      TestUserEnum user, UUID id, ConsentRequestStateEnum newStatus,
+      int expectedStatusCode
+  ) {
     AuthTestUtils.requestAs(user).contentType(ContentType.JSON)
         .body(String.format("\"%s\"", newStatus)).when()
         .put(ConsentRequestController.PATH + "/" + id + "/status")

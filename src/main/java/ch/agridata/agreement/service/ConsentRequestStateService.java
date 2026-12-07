@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
@@ -32,7 +33,7 @@ import lombok.RequiredArgsConstructor;
  * Manages state transitions of consent requests and enforces transition rules. Handles validation and submission logic related to changing
  * request states.
  *
- * @CommentLastReviewed 2025-09-26
+ * @CommentLastReviewed 2026-12-09
  */
 
 @ApplicationScoped
@@ -59,14 +60,15 @@ public class ConsentRequestStateService {
       entry(new Transition(DECLINED, OPENED), Rule.allowWithinSeconds(Actor.PRODUCER, 30)),
       entry(new Transition(OPENED, WITHDRAWN), Rule.allow(Actor.CONSUMER)),
       entry(new Transition(GRANTED, WITHDRAWN), Rule.allow(Actor.CONSUMER)),
-      entry(new Transition(DECLINED, WITHDRAWN), Rule.allow(Actor.CONSUMER))
+      entry(new Transition(DECLINED, WITHDRAWN), Rule.allow(Actor.CONSUMER)),
+      entry(new Transition(WITHDRAWN, OPENED), Rule.allow(Actor.PRODUCER, Actor.CONSUMER))
   );
 
   @RolesAllowed(PRODUCER_ROLE)
   @Transactional
   public void updateConsentRequestStateAsCurrentDataProducer(UUID consentRequestId, ConsentRequestStateEnum state) {
     var uids = getAuthorizedUidsAsCurrentProducer();
-    var consentRequest = consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(consentRequestId, uids)
+    var consentRequest = consentRequestRepository.findActiveByIdAndDataProducerUids(consentRequestId, uids)
         .orElseThrow(() -> new NotFoundException(consentRequestId.toString()));
     var targetState = consentRequestMapper.toEntityStateEnum(state);
 
@@ -76,12 +78,22 @@ public class ConsentRequestStateService {
   @RolesAllowed(CONSUMER_ROLE)
   @Transactional
   public void updateConsentRequestStateAsCurrentDataConsumer(UUID consentRequestId, ConsentRequestStateEnum state) {
-    var consentRequest = consentRequestRepository.findActiveByIdAndDataConsumerUid(consentRequestId,
-            identity.getUidOrElseThrow())
+    var consentRequest = consentRequestRepository.findActiveByIdAndDataConsumerUid(
+            consentRequestId,
+            identity.getUidOrElseThrow()
+        )
         .orElseThrow(() -> new NotFoundException(consentRequestId.toString()));
     var targetState = consentRequestMapper.toEntityStateEnum(state);
 
     updateConsentRequestState(consentRequest, targetState, Actor.CONSUMER);
+  }
+
+  /**
+   * Reopens a withdrawn consent request. Unlike the status update, this also applies to a UID consent request with BUR consent requests and
+   * does not sync the UID consent request, so the caller must sync once after all changes.
+   */
+  void reopenWithdrawnConsentRequest(ConsentRequestEntity consentRequest, Actor actor) {
+    changeState(consentRequest, OPENED, actor);
   }
 
   private void updateConsentRequestState(ConsentRequestEntity consentRequest, ConsentRequestEntity.StateEnum targetState, Actor actor) {
@@ -94,18 +106,31 @@ public class ConsentRequestStateService {
 
   private void updateUidConsentRequestState(ConsentRequestEntity consentRequest, ConsentRequestEntity.StateEnum targetState, Actor actor) {
     verifyNoBurConsentRequests(consentRequest);
-    verifyStatusTransition(consentRequest, targetState, actor);
-    consentRequest.setStateCode(targetState);
-    auditingService.logConsentRequestStateChange(consentRequest);
+    changeState(consentRequest, targetState, actor);
   }
 
   private void updateBurConsentRequestState(ConsentRequestEntity consentRequest, ConsentRequestEntity.StateEnum targetState, Actor actor) {
-    verifyStatusTransition(consentRequest, targetState, actor);
-    consentRequest.setStateCode(targetState);
-    auditingService.logConsentRequestStateChange(consentRequest);
+    changeState(consentRequest, targetState, actor);
+    consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(
+        consentRequest.getDataRequest().getId(),
+        consentRequest.getDataProducerUid()
+    );
+  }
 
-    consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(consentRequest.getDataRequest().getId(),
-        consentRequest.getDataProducerUid());
+  private void changeState(ConsentRequestEntity consentRequest, ConsentRequestEntity.StateEnum targetState, Actor actor) {
+    verifyDataRequestAllowsEditing(consentRequest);
+    verifyStatusTransition(consentRequest, targetState, actor);
+    var previousState = consentRequest.getStateCode();
+    consentRequest.setStateCode(targetState);
+    auditingService.logConsentRequestStateChange(consentRequest, previousState);
+  }
+
+  private void verifyDataRequestAllowsEditing(ConsentRequestEntity consentRequest) {
+    var dataRequest = consentRequest.getDataRequest();
+    if (!dataRequest.getStateCode().allowsConsentRequestChanges()) {
+      throw new IllegalStateException(
+          "Data request " + dataRequest.getId() + " must be ACTIVE, PAUSED or TERMINATION_PENDING to edit a consent request.");
+    }
   }
 
   private void verifyNoBurConsentRequests(ConsentRequestEntity consentRequest) {
@@ -128,7 +153,7 @@ public class ConsentRequestStateService {
     var lastStateChangeDate = consentRequest.getLastStateChangeDate();
 
     Rule rule = Optional.ofNullable(ALLOWED_TRANSITIONS.get(new Transition(currentState, targetState)))
-        .filter(allowedRule -> allowedRule.actor == actor)
+        .filter(allowedRule -> allowedRule.actors.contains(actor))
         .orElseThrow(() -> new ValidationException("invalid transition from " + currentState + " to " + targetState + " for " + actor));
 
     if (rule.maxAgeSeconds == null || lastStateChangeDate == null) {
@@ -149,19 +174,19 @@ public class ConsentRequestStateService {
   private record Transition(ConsentRequestEntity.StateEnum from, ConsentRequestEntity.StateEnum to) {
   }
 
-  private enum Actor {
+  enum Actor {
     PRODUCER,
     CONSUMER
   }
 
-  private record Rule(Actor actor, Integer maxAgeSeconds) {
-    static Rule allow(Actor actor) {
-      return new Rule(actor, null);
+  private record Rule(Set<Actor> actors, Integer maxAgeSeconds) {
+    static Rule allow(Actor... actors) {
+      return new Rule(Set.of(actors), null);
     }
 
     // enables revert functionality
     static Rule allowWithinSeconds(Actor actor, int seconds) {
-      return new Rule(actor, seconds);
+      return new Rule(Set.of(actor), seconds);
     }
   }
 

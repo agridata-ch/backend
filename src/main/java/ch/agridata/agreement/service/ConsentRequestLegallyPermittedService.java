@@ -34,7 +34,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 @Slf4j
 public class ConsentRequestLegallyPermittedService {
 
-  private final ConsentRequestCreationService consentRequestCreationService;
+  private final ConsentRequestOpeningService consentRequestOpeningService;
   private final AgisApi agisApi;
   private final UserApi userApi;
   private final BackgroundTaskRunner backgroundTaskRunner;
@@ -44,14 +44,14 @@ public class ConsentRequestLegallyPermittedService {
   private final Set<String> pending = ConcurrentHashMap.newKeySet();
 
   public ConsentRequestLegallyPermittedService(
-      ConsentRequestCreationService consentRequestCreationService,
+      ConsentRequestOpeningService consentRequestOpeningService,
       AgisApi agisApi,
       UserApi userApi,
       BackgroundTaskRunner backgroundTaskRunner,
       @ConfigProperty(name = "agridata.agreement.legally-permitted-consent.enabled", defaultValue = "true") boolean enabled,
       @ConfigProperty(name = "agridata.agreement.legally-permitted-consent.queue-capacity") int queueCapacity
   ) {
-    this.consentRequestCreationService = consentRequestCreationService;
+    this.consentRequestOpeningService = consentRequestOpeningService;
     this.agisApi = agisApi;
     this.userApi = userApi;
     this.backgroundTaskRunner = backgroundTaskRunner;
@@ -96,7 +96,7 @@ public class ConsentRequestLegallyPermittedService {
   private void createForUid(UUID dataRequestId, String uid) {
     createOrLogFailure(
         dataRequestId, "uid=" + uid, () ->
-            consentRequestCreationService.createLegallyPermittedConsentRequestIfMissing(dataRequestId, uid, null, null)
+            consentRequestOpeningService.createLegallyPermittedConsentRequestIfMissing(dataRequestId, uid, null, null)
     );
   }
 
@@ -111,7 +111,7 @@ public class ConsentRequestLegallyPermittedService {
               .map(BurDto::relationSince)
               .findFirst()
               .orElseThrow(() -> new IllegalStateException("Bur " + bur + " is not among the authorized burs of uid " + uid));
-          consentRequestCreationService.createLegallyPermittedConsentRequestIfMissing(dataRequestId, uid, bur, relationSince);
+          consentRequestOpeningService.createLegallyPermittedConsentRequestIfMissing(dataRequestId, uid, bur, relationSince);
         }
     );
   }

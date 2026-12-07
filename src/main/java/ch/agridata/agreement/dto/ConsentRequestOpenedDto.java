@@ -1,20 +1,24 @@
 package ch.agridata.agreement.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 import lombok.Builder;
+import lombok.With;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
- * Captures the minimal information of a newly created consent request. It conveys creation confirmation along with key identifiers.
+ * Captures the minimal information of an opened consent request, along with how opening changed it.
  *
- * @CommentLastReviewed 2025-08-25
+ * @CommentLastReviewed 2026-12-09
  */
 
-@Schema(description = "Data transfer object representing a consent request that has been created")
+@Schema(
+    description = "Data transfer object representing a consent request of an open call, along with how the call changed it. "
+        + "A UID consent request with BUR consent requests takes its state from them instead, so it may stay WITHDRAWN."
+)
 @Builder
-public record ConsentRequestCreatedDto(
+@With
+public record ConsentRequestOpenedDto(
 
     @Schema(
         description = "Unique identifier of the consent request",
@@ -36,7 +40,8 @@ public record ConsentRequestCreatedDto(
     )
     String dataProducerBur,
 
-    @JsonProperty("isCreated")
-    boolean isCreated
+    @Schema(description = "How opening changed the consent request")
+    @NotNull
+    ConsentRequestChangeEnum change
 ) {
 }

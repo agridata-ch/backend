@@ -3,7 +3,7 @@ package ch.agridata.auditing.api;
 /**
  * Defines the set of supported actions that can be recorded. It ensures standardized naming for audit events.
  *
- * @CommentLastReviewed 2026-07-15
+ * @CommentLastReviewed 2026-12-07
  */
 
 public enum ActionEnum {
@@ -11,6 +11,7 @@ public enum ActionEnum {
   CONSENT_REQUEST_GRANTED,
   CONSENT_REQUEST_DECLINED,
   CONSENT_REQUEST_WITHDRAWN,
+  CONSENT_REQUEST_DECISION_REVERTED,
   DATA_REQUEST_SUBMITTED,
   DATA_REQUEST_REJECTED,
   DATA_REQUEST_APPROVED,

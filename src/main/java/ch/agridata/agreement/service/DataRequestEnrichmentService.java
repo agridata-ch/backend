@@ -7,9 +7,7 @@ import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
-import ch.agridata.product.dto.FlowCodeEnum;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -58,9 +56,6 @@ public class DataRequestEnrichmentService {
         .map(DataRequestDataProductEntity::getDataProductId)
         .toList();
 
-    return dataProductApi.getActiveProductsByIds(dataProductIds).stream()
-        .map(DataProductDto::flowCode)
-        .filter(Objects::nonNull)
-        .anyMatch(FlowCodeEnum::isBurBased);
+    return DataProductDto.isAnyBurBased(dataProductApi.getActiveProductsByIds(dataProductIds));
   }
 }

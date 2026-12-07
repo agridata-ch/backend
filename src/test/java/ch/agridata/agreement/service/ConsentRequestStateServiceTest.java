@@ -8,6 +8,7 @@ import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.W
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -82,7 +84,7 @@ class ConsentRequestStateServiceTest {
   private ConsentRequestEntity consentRequest(UUID id, String bur, ConsentRequestEntity.StateEnum stateCode, LocalDateTime lastChange) {
     return ConsentRequestEntity.builder()
         .id(id)
-        .dataRequest(DataRequestEntity.builder().id(DATA_REQUEST_ID).build())
+        .dataRequest(DataRequestEntity.builder().id(DATA_REQUEST_ID).stateCode(DataRequestEntity.DataRequestStateEnum.ACTIVE).build())
         .dataProducerUid(UID)
         .dataProducerBur(bur)
         .stateCode(stateCode)
@@ -124,8 +126,8 @@ class ConsentRequestStateServiceTest {
         new TransitionTestCase(GRANTED, WITHDRAWN, FIXED_LOCAL_NOW.minusSeconds(10), false),
         new TransitionTestCase(DECLINED, WITHDRAWN, FIXED_LOCAL_NOW.minusSeconds(10), false),
 
-        // Leaving WITHDRAWN is never allowed
-        new TransitionTestCase(WITHDRAWN, OPENED, FIXED_LOCAL_NOW.minusSeconds(5), false),
+        // Leaving WITHDRAWN is only allowed by reopening it, regardless of time passed
+        new TransitionTestCase(WITHDRAWN, OPENED, FIXED_LOCAL_NOW.minusDays(5), true),
         new TransitionTestCase(WITHDRAWN, GRANTED, FIXED_LOCAL_NOW.minusSeconds(10), false),
         new TransitionTestCase(WITHDRAWN, DECLINED, FIXED_LOCAL_NOW.minusSeconds(10), false),
 
@@ -139,7 +141,7 @@ class ConsentRequestStateServiceTest {
   void testValidateProducerTransition(TransitionTestCase testCase) {
     var id = UUID.randomUUID();
     var uidConsentRequest = consentRequest(id, null, testCase.from, testCase.lastStateChangeDate);
-    when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(id, List.of(UID))).thenReturn(
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(id, List.of(UID))).thenReturn(
         Optional.of(uidConsentRequest));
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(DATA_REQUEST_ID, UID)).thenReturn(List.of());
 
@@ -182,8 +184,8 @@ class ConsentRequestStateServiceTest {
         // Staying in WITHDRAWN is not allowed
         new TransitionTestCase(WITHDRAWN, WITHDRAWN, FIXED_LOCAL_NOW.minusSeconds(10), false),
 
-        // Leaving WITHDRAWN is never allowed
-        new TransitionTestCase(WITHDRAWN, OPENED, FIXED_LOCAL_NOW.minusSeconds(5), false),
+        // Leaving WITHDRAWN is only allowed by reopening it, regardless of time passed
+        new TransitionTestCase(WITHDRAWN, OPENED, FIXED_LOCAL_NOW.minusDays(5), true),
         new TransitionTestCase(WITHDRAWN, GRANTED, FIXED_LOCAL_NOW.minusSeconds(10), false),
         new TransitionTestCase(WITHDRAWN, DECLINED, FIXED_LOCAL_NOW.minusSeconds(10), false),
 
@@ -234,7 +236,7 @@ class ConsentRequestStateServiceTest {
     updateAsConsumer(id, WITHDRAWN);
 
     assertEquals(WITHDRAWN, consentRequest.getStateCode());
-    verify(auditingService).logConsentRequestStateChange(consentRequest);
+    verify(auditingService).logConsentRequestStateChange(eq(consentRequest), any());
   }
 
   static Stream<ConsentRequestEntity.StateEnum> withdrawableStates() {
@@ -250,7 +252,7 @@ class ConsentRequestStateServiceTest {
 
     assertThrows(ValidationException.class, () -> updateAsConsumer(id, WITHDRAWN));
     assertEquals(LEGALLY_PERMITTED, consentRequest.getStateCode());
-    verify(auditingService, never()).logConsentRequestStateChange(any());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
 
   @Test
@@ -264,7 +266,7 @@ class ConsentRequestStateServiceTest {
     updateAsConsumer(burId, WITHDRAWN);
 
     assertEquals(WITHDRAWN, burConsentRequest.getStateCode());
-    verify(auditingService).logConsentRequestStateChange(burConsentRequest);
+    verify(auditingService).logConsentRequestStateChange(eq(burConsentRequest), any());
     verify(consentRequestSyncService).syncUidConsentRequestStateWithBurConsentRequests(DATA_REQUEST_ID, UID);
   }
 
@@ -280,7 +282,7 @@ class ConsentRequestStateServiceTest {
 
     assertThrows(ValidationException.class, () -> updateAsConsumer(id, WITHDRAWN));
     assertEquals(GRANTED, uidConsentRequest.getStateCode());
-    verify(auditingService, never()).logConsentRequestStateChange(any());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
 
   @Test
@@ -291,7 +293,21 @@ class ConsentRequestStateServiceTest {
     when(consentRequestRepository.findActiveByIdAndDataConsumerUid(id, CONSUMER_UID)).thenReturn(Optional.of(consentRequest));
 
     assertThrows(ValidationException.class, () -> updateAsConsumer(id, WITHDRAWN));
-    verify(auditingService, never()).logConsentRequestStateChange(any());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
+  }
+
+  @Test
+  void consumerCannotReopenConsentRequestOfTerminatedDataRequest() {
+    var id = UUID.randomUUID();
+    var consentRequest = consentRequest(id, BUR1, WITHDRAWN, null);
+    consentRequest.getDataRequest().setStateCode(DataRequestEntity.DataRequestStateEnum.TERMINATED);
+    when(identity.getUidOrElseThrow()).thenReturn(CONSUMER_UID);
+    when(consentRequestRepository.findActiveByIdAndDataConsumerUid(id, CONSUMER_UID)).thenReturn(Optional.of(consentRequest));
+
+    assertThrows(IllegalStateException.class, () -> updateAsConsumer(id, OPENED));
+    assertEquals(WITHDRAWN, consentRequest.getStateCode());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
+    verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), any());
   }
 
   @Test
@@ -303,7 +319,7 @@ class ConsentRequestStateServiceTest {
 
     assertThrows(ValidationException.class, () -> updateAsConsumer(id, GRANTED));
     assertEquals(OPENED, consentRequest.getStateCode());
-    verify(auditingService, never()).logConsentRequestStateChange(any());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
 
   @Test
@@ -320,32 +336,50 @@ class ConsentRequestStateServiceTest {
   @Test
   void updatingUnknownConsentRequestThrowsNotFound() {
     var id = UUID.randomUUID();
-    when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(id, List.of(UID))).thenReturn(Optional.empty());
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(id, List.of(UID))).thenReturn(Optional.empty());
 
     assertThrows(NotFoundException.class, () -> update(id, GRANTED));
   }
 
   // ---- Direct UID consent request edits ----
 
+  @ParameterizedTest
+  @EnumSource(
+      value = DataRequestEntity.DataRequestStateEnum.class,
+      names = {"ACTIVE", "PAUSED", "TERMINATION_PENDING"},
+      mode = EnumSource.Mode.EXCLUDE
+  )
+  void producerCannotEditConsentRequestOfDataRequestNotAllowingEdits(DataRequestEntity.DataRequestStateEnum dataRequestState) {
+    var burId = UUID.randomUUID();
+    var burConsentRequest = consentRequest(burId, BUR1, OPENED, null);
+    burConsentRequest.getDataRequest().setStateCode(dataRequestState);
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(burId, List.of(UID))).thenReturn(Optional.of(burConsentRequest));
+
+    assertThrows(IllegalStateException.class, () -> update(burId, GRANTED));
+    assertEquals(OPENED, burConsentRequest.getStateCode());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
+    verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), any());
+  }
+
   @Test
   void directUidEditIsRejectedWhenActiveBurExists() {
     var id = UUID.randomUUID();
     var uidConsentRequest = consentRequest(id, null, OPENED, null);
-    when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(id, List.of(UID))).thenReturn(
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(id, List.of(UID))).thenReturn(
         Optional.of(uidConsentRequest));
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(DATA_REQUEST_ID, UID))
         .thenReturn(List.of(uidConsentRequest, consentRequest(UUID.randomUUID(), BUR1, GRANTED, null)));
 
     assertThrows(ValidationException.class, () -> update(id, GRANTED));
     assertEquals(OPENED, uidConsentRequest.getStateCode());
-    verify(auditingService, never()).logConsentRequestStateChange(any());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
 
   @Test
   void directUidEditIsAppliedWhenNoActiveBurExists() {
     var id = UUID.randomUUID();
     var uidConsentRequest = consentRequest(id, null, OPENED, null);
-    when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(id, List.of(UID))).thenReturn(
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(id, List.of(UID))).thenReturn(
         Optional.of(uidConsentRequest));
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(DATA_REQUEST_ID, UID))
         .thenReturn(List.of(uidConsentRequest));
@@ -353,7 +387,7 @@ class ConsentRequestStateServiceTest {
     update(id, GRANTED);
 
     assertEquals(GRANTED, uidConsentRequest.getStateCode());
-    verify(auditingService).logConsentRequestStateChange(uidConsentRequest);
+    verify(auditingService).logConsentRequestStateChange(eq(uidConsentRequest), any());
   }
 
   // ---- BUR consent request edits delegate the UID roll-up to the sync service ----
@@ -363,13 +397,13 @@ class ConsentRequestStateServiceTest {
   void burEditAppliesTargetStateAuditsBurAndDelegatesToSync() {
     var burId = UUID.randomUUID();
     var burConsentRequest = consentRequest(burId, BUR1, OPENED, null);
-    when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(burId, List.of(UID)))
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(burId, List.of(UID)))
         .thenReturn(Optional.of(burConsentRequest));
 
     update(burId, GRANTED);
 
     assertEquals(GRANTED, burConsentRequest.getStateCode());
-    verify(auditingService).logConsentRequestStateChange(burConsentRequest);
+    verify(auditingService).logConsentRequestStateChange(eq(burConsentRequest), any());
     verify(consentRequestSyncService).syncUidConsentRequestStateWithBurConsentRequests(DATA_REQUEST_ID, UID);
   }
 
@@ -377,13 +411,38 @@ class ConsentRequestStateServiceTest {
   void burEditWithInvalidTransitionIsRejectedAndDoesNotDelegateToSync() {
     var burId = UUID.randomUUID();
     var burConsentRequest = consentRequest(burId, BUR1, OPENED, null);
-    when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(burId, List.of(UID)))
+    when(consentRequestRepository.findActiveByIdAndDataProducerUids(burId, List.of(UID)))
         .thenReturn(Optional.of(burConsentRequest));
 
     assertThrows(ValidationException.class, () -> update(burId, OPENED));
 
     assertEquals(OPENED, burConsentRequest.getStateCode());
-    verify(auditingService, never()).logConsentRequestStateChange(any());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
     verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), any());
+  }
+
+  @Test
+  void reopeningWithdrawnUidConsentRequestNeitherChecksBurConsentRequestsNorSyncs() {
+    var uidConsentRequest = consentRequest(UUID.randomUUID(), null, WITHDRAWN, FIXED_LOCAL_NOW.minusDays(5));
+
+    consentRequestStateService.reopenWithdrawnConsentRequest(uidConsentRequest, ConsentRequestStateService.Actor.PRODUCER);
+
+    assertEquals(OPENED, uidConsentRequest.getStateCode());
+    verify(auditingService).logConsentRequestStateChange(uidConsentRequest, WITHDRAWN);
+    verify(consentRequestRepository, never()).findActiveByDataRequestIdAndDataProducerUid(any(), any());
+    verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), any());
+  }
+
+  @Test
+  void reopeningNotWithdrawnConsentRequestIsRejected() {
+    var burConsentRequest = consentRequest(UUID.randomUUID(), BUR1, GRANTED, FIXED_LOCAL_NOW.minusDays(5));
+
+    assertThrows(
+        ValidationException.class,
+        () -> consentRequestStateService.reopenWithdrawnConsentRequest(burConsentRequest, ConsentRequestStateService.Actor.CONSUMER)
+    );
+
+    assertEquals(GRANTED, burConsentRequest.getStateCode());
+    verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
 }

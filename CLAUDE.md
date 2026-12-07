@@ -75,6 +75,7 @@ controller  →  service  →  persistence
   `agridata.ch.Agridata_*` roles in `AuthenticationUtil`.
 - User identity comes from the Agate `loginid` JWT claim, converted to a UUID v3 via `AgridataSecurityIdentity.getUserId()`.
   Support users impersonate via the `X-Impersonated-AgateLoginId` request header.
+- Impersonation is read-only on purpose, so support users can look but not act on a producer's behalf.
 
 ### Flyway Migrations
 
