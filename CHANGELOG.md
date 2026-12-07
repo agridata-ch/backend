@@ -1,3 +1,9 @@
+## [1.25.0-rc.1](https://github.com/agridata-ch/backend/compare/v1.24.1-rc.1...v1.25.0-rc.1) (2026-12-07)
+
+### Features
+
+* **agreement:** update testing data ([a6a1f33](https://github.com/agridata-ch/backend/commit/a6a1f33e68fc26451548ec617b66d21e760f9ded)), closes [DIGIB2-1746](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1746)
+
 ## [1.24.1-rc.1](https://github.com/agridata-ch/backend/compare/v1.24.0...v1.24.1-rc.1) (2026-12-07)
 
 ### Bug Fixes
