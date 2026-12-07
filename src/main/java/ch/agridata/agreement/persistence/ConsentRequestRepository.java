@@ -91,8 +91,10 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
     ).list();
   }
 
-  public List<ConsentRequestEntity> findActiveNotWithdrawnByDataRequestIdAndDataProducerUids(UUID dataRequestId,
-                                                                                         List<String> dataProducerUids) {
+  public List<ConsentRequestEntity> findActiveNotWithdrawnByDataRequestIdAndDataProducerUids(
+      UUID dataRequestId,
+      List<String> dataProducerUids
+  ) {
     return find(
         "dataRequest.id = :dataRequestId and dataProducerUid IN :dataProducerUids and uidBurRelationUntil is null "
             + "and stateCode <> :withdrawn",
@@ -112,16 +114,6 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
     return find("dataProducerUid IN ?1 and dataProducerBur is null and stateCode <> ?2", dataProducerUids, WITHDRAWN).list();
   }
 
-  public Optional<ConsentRequestEntity> findUidBasedByDataRequestIdAndDataProducerUid(UUID dataRequestId, String dataProducerUid) {
-    return find(
-        "dataRequest.id = :dataRequestId and dataProducerUid = :dataProducerUid and dataProducerBur is null",
-        Map.of(
-            "dataRequestId", dataRequestId,
-            "dataProducerUid", dataProducerUid
-        )
-    ).firstResultOptional();
-  }
-
   /**
    * Loads the UID consent request (the {@code dataProducerBur is null} row) with a pessimistic write lock. Concurrent BUR status
    * updates for the same (data request, UID) all sync through this single row, so locking it serializes them and prevents the
@@ -137,8 +129,10 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
     ).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
   }
 
-  public List<ConsentRequestEntity> findUidBasedByDataRequestIdAndDataProducerUids(UUID dataRequestId,
-                                                                                   List<String> dataProducerUids) {
+  public List<ConsentRequestEntity> findUidBasedByDataRequestIdAndDataProducerUids(
+      UUID dataRequestId,
+      List<String> dataProducerUids
+  ) {
     return find(
         "dataRequest.id = :dataRequestId and dataProducerUid IN :dataProducerUids and dataProducerBur is null",
         Sort.by("id"),
@@ -152,20 +146,6 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
   //endregion
 
   //region "Only BUR" based queries
-
-  public List<ConsentRequestEntity> findActiveBurBasedByDataRequestIdAndDataProducerUidAndBurs(UUID dataRequestId,
-                                                                                               String dataProducerUid,
-                                                                                               List<String> dataProducerBurs) {
-    return find(
-        "dataRequest.id = :dataRequestId and dataProducerUid = :dataProducerUid and dataProducerBur IN :dataProducerBurs "
-            + "and uidBurRelationUntil is null",
-        Map.of(
-            "dataRequestId", dataRequestId,
-            "dataProducerUid", dataProducerUid,
-            "dataProducerBurs", dataProducerBurs
-        )
-    ).list();
-  }
 
   public List<String> findGrantedUidBasedUidsForProductOfConsumerSince(
       UUID productId,

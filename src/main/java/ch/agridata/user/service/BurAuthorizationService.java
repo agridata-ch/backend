@@ -26,9 +26,10 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Resolves BURs authorized for a given UID by querying external register data. It maps register farms into BUR DTOs and determines the
- * start date of the UID-to-BUR relation, falling back to the parent farm when AGIS does not deliver a relation for a farm.
+ * start date of the UID-to-BUR relation, falling back to the parent farm when AGIS does not deliver a relation for a farm. Every BUR is
+ * returned at most once.
  *
- * @CommentLastReviewed 2026-12-02
+ * @CommentLastReviewed 2026-12-08
  */
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -71,7 +72,8 @@ public class BurAuthorizationService {
         AgisPersonFarmTreeUtils.indexPersonToFarmValidSince(persons)
     );
 
-    return farms.stream()
+    // AGIS may list a farm more than once, so each BUR is returned once, from its first farm entry.
+    return resolutionContext.farmsByBer().values().stream()
         .map(farm -> mapToBurDto(farm, resolutionContext))
         .flatMap(Optional::stream)
         .toList();

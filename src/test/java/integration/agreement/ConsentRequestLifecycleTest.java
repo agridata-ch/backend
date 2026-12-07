@@ -11,13 +11,15 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import ch.agridata.agreement.controller.ConsentRequestAggregationController;
 import ch.agridata.agreement.controller.ConsentRequestController;
+import ch.agridata.agreement.controller.DataRequestController;
 import ch.agridata.agreement.dto.ConsentRequestAggregationDto;
 import ch.agridata.agreement.dto.ConsentRequestAggregationStateEnum;
 import ch.agridata.agreement.dto.ConsentRequestAggregationSummaryDto;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
+import ch.agridata.agreement.dto.ConsentRequestChangeEnum;
+import ch.agridata.agreement.dto.ConsentRequestOpenedDto;
 import ch.agridata.agreement.dto.ConsentRequestProducerViewV2Dto;
 import ch.agridata.agreement.dto.ConsentRequestStateEnum;
-import ch.agridata.agreement.dto.CreateConsentRequestDto;
+import ch.agridata.agreement.dto.OpenConsentRequestsForUidsDto;
 import ch.agridata.agreement.job.ConsentRequestCleanupJob;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
@@ -67,15 +69,15 @@ class ConsentRequestLifecycleTest {
     var created = createBurBasedConsents();
     assertThat(created).hasSize(5)
         .extracting(
-            ConsentRequestCreatedDto::dataProducerUid,
-            ConsentRequestCreatedDto::dataProducerBur,
-            ConsentRequestCreatedDto::isCreated)
+            ConsentRequestOpenedDto::dataProducerUid,
+            ConsentRequestOpenedDto::dataProducerBur,
+            ConsentRequestOpenedDto::change)
         .containsExactlyInAnyOrder(
-            tuple(Uid.CHE102000001.name(), null, true),
-            tuple(Uid.CHE102000001.name(), Bur.CODE_99920004.getCode(), true),
-            tuple(Uid.CHE102000001.name(), Bur.CODE_99920006.getCode(), true),
-            tuple(Uid.CHE102000002.name(), null, true),
-            tuple(Uid.CHE102000002.name(), Bur.CODE_99920005.getCode(), true));
+            tuple(Uid.CHE102000001.name(), null, ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000001.name(), Bur.CODE_99920004.getCode(), ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000001.name(), Bur.CODE_99920006.getCode(), ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000002.name(), null, ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000002.name(), Bur.CODE_99920005.getCode(), ConsentRequestChangeEnum.CREATED));
 
     assertThat(rowStates(Uid.CHE102000001)).containsOnly(OPENED);
     assertThat(rowStates(Uid.CHE102000002)).containsOnly(OPENED);
@@ -83,8 +85,8 @@ class ConsentRequestLifecycleTest {
 
     // Creating again is idempotent: nothing new, no duplicates.
     assertThat(createBurBasedConsents())
-        .extracting(ConsentRequestCreatedDto::isCreated)
-        .containsOnly(false);
+        .extracting(ConsentRequestOpenedDto::change)
+        .containsOnly(ConsentRequestChangeEnum.EXISTING);
 
     // PHASE 2 — update BUR states; the derived UID row is recomputed by the sync (GRANTED > DECLINED > OPENED).
     updateStatus(burRowId(Uid.CHE102000001, Bur.CODE_99920004), GRANTED, 204);
@@ -140,14 +142,14 @@ class ConsentRequestLifecycleTest {
   // --- creation -------------------------------------------------------------------------------------------------------
 
   @SneakyThrows
-  private List<ConsentRequestCreatedDto> createBurBasedConsents() {
-    var createDtos = PRODUCER_B.getCompanyUids().stream()
-        .map(uid -> CreateConsentRequestDto.builder().dataRequestId(UG75.uuid()).uid(uid.name()).build())
-        .toList();
+  private List<ConsentRequestOpenedDto> createBurBasedConsents() {
+    var openDto = OpenConsentRequestsForUidsDto.builder()
+        .uids(PRODUCER_B.getCompanyUids().stream().map(Uid::name).toList())
+        .build();
     return AuthTestUtils.requestAs(PRODUCER_B).contentType(JSON)
-        .body(MAPPER.writeValueAsString(createDtos))
-        .when().post(ConsentRequestController.PATH)
-        .then().statusCode(201)
+        .body(MAPPER.writeValueAsString(openDto))
+        .when().put(DataRequestController.PATH_V1 + "/" + UG75.uuid() + "/consent-requests/open")
+        .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
   }

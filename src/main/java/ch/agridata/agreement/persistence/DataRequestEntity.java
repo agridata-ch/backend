@@ -33,7 +33,7 @@ import org.hibernate.type.SqlTypes;
 /**
  * Models a data request for persistence. It aligns DTO structures with stored records.
  *
- * @CommentLastReviewed 2026-09-02
+ * @CommentLastReviewed 2026-12-09
  */
 @Entity
 @Table(
@@ -169,6 +169,17 @@ public class DataRequestEntity extends AuditableEntity {
     ACTIVE,
     PAUSED,
     TERMINATION_PENDING,
-    TERMINATED,
+    TERMINATED;
+
+    /**
+     * Returns whether consent requests of a data request in this state may be opened or have their state changed.
+     */
+    public boolean allowsConsentRequestChanges() {
+      return switch (this) {
+        case ACTIVE, PAUSED, TERMINATION_PENDING -> true;
+        case DRAFT, IN_REVIEW, TO_BE_SIGNED_BY_CONSUMER, TO_BE_RELEASED_BY_CONSUMER, TO_BE_SIGNED_BY_PROVIDER, TO_BE_RELEASED_BY_PROVIDER,
+             TO_BE_ACTIVATED, TERMINATED -> false;
+      };
+    }
   }
 }
