@@ -139,7 +139,7 @@ public class ConsentRequestQueryService {
         resourceQueryDto,
         dataRequestId,
         lastModifiedFrom,
-        false
+        false // Special case for Identitas because they sync consent-requests for data products, which are delivered through them
     );
 
     return consentRequestMapper.toPagedConsentRequestFundamentalViewDto(pagedEntities);

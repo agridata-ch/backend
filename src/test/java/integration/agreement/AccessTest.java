@@ -95,17 +95,17 @@ class AccessTest {
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataRequestController.PATH_V1 + "/1/consent-requests",
         PROVIDER_ROLE, CONSUMER_ROLE);
 
-    AccessTestUtils.assertForbiddenForAllExcept(POST, DataRequestController.PATH_V1 + "/1/consent-requests",
+    AccessTestUtils.assertForbiddenForAllExcept(PUT, DataRequestController.PATH_V1 + "/1/consent-requests/CHE101000001/open",
         CONSUMER_ROLE);
+
+    AccessTestUtils.assertForbiddenForAllExcept(PUT, DataRequestController.PATH_V1 + "/1/consent-requests/open",
+        PRODUCER_ROLE);
 
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataRequestController.PATH_V1 + "/1/consent-requests/status-summary",
         CONSUMER_ROLE);
 
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataRequestController.PATH_V1 + "/1/consent-requests/export",
         CONSUMER_ROLE, ADMIN_ROLE);
-
-    AccessTestUtils.assertForbiddenForAllExcept(POST, ConsentRequestController.PATH,
-        PRODUCER_ROLE);
 
     AccessTestUtils.assertForbiddenForAllExcept(GET, ConsentRequestController.PATH + "/" + SQ83_CHE102000002,
         PRODUCER_ROLE, SUPPORT_ROLE);

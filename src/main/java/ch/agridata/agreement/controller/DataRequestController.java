@@ -5,21 +5,23 @@ import static ch.agridata.common.openapi.ApiSubsetConstants.DATA_PROVIDER;
 import static ch.agridata.common.openapi.ApiSubsetConstants.WEB_APP;
 import static ch.agridata.common.utils.AuthenticationUtil.ADMIN_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.CONSUMER_ROLE;
+import static ch.agridata.common.utils.AuthenticationUtil.PRODUCER_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.PROVIDER_ROLE;
 
 import ch.agridata.agreement.dto.ConsentRequestConsumerViewV2Dto;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
 import ch.agridata.agreement.dto.ConsentRequestFundamentalViewDto;
+import ch.agridata.agreement.dto.ConsentRequestOpenedDto;
 import ch.agridata.agreement.dto.ConsentRequestStatusSummaryDto;
-import ch.agridata.agreement.dto.CreateConsentRequestsForUidDto;
 import ch.agridata.agreement.dto.DataRequestDto;
 import ch.agridata.agreement.dto.DataRequestStateEnum;
 import ch.agridata.agreement.dto.DataRequestTerminationResultDto;
 import ch.agridata.agreement.dto.DataRequestUpdateDto;
 import ch.agridata.agreement.dto.DataRequestValidRedirectUriRegexUpdateDto;
+import ch.agridata.agreement.dto.OpenConsentRequestsForUidDto;
+import ch.agridata.agreement.dto.OpenConsentRequestsForUidsDto;
 import ch.agridata.agreement.dto.SignatureTypeEnum;
-import ch.agridata.agreement.service.ConsentRequestCreationService;
 import ch.agridata.agreement.service.ConsentRequestExportService;
+import ch.agridata.agreement.service.ConsentRequestOpeningService;
 import ch.agridata.agreement.service.ConsentRequestQueryService;
 import ch.agridata.agreement.service.DataRequestLogoService;
 import ch.agridata.agreement.service.DataRequestMutationService;
@@ -69,7 +71,7 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 /**
  * Provides endpoints for creating, updating, and querying data requests. It orchestrates validation and delegates processing to services.
  *
- * @CommentLastReviewed 2026-09-02
+ * @CommentLastReviewed 2026-12-09
  */
 
 @Path("")
@@ -91,7 +93,7 @@ public class DataRequestController {
   private final DataRequestMutationService dataRequestMutationService;
   private final DataRequestStateService dataRequestStateService;
   private final ConsentRequestQueryService consentRequestQueryService;
-  private final ConsentRequestCreationService consentRequestCreationService;
+  private final ConsentRequestOpeningService consentRequestOpeningService;
   private final ConsentRequestExportService consentRequestExportService;
   private final ActingRoleHolder actingRoleHolder;
   private final DataRequestSignatureTypeMutationService dataRequestSignatureTypeMutationService;
@@ -190,28 +192,57 @@ public class DataRequestController {
     };
   }
 
-  @POST
+  @PUT
   @ApiSubset({WEB_APP, DATA_CONSUMER})
-  @Path(PATH_V1 + "/{id}/consent-requests")
+  @Path(PATH_V1 + "/{id}/consent-requests/{uid}/open")
   @Operation(
-      operationId = "createConsentRequestsForDataRequest",
-      description = "Creates the consent requests of a single data producer UID for a data request. "
-          + "A UID-based consent request is created if it does not exist yet. BURs may only be provided if the data request contains "
-          + "at least one BUR-based data product. When BURs are provided, they are validated against the "
-          + "UID's BURs in AGIS and a BUR-based consent request is created for each of them. "
-          + "Accessible to the consumer who owns the data request."
+      operationId = "openConsentRequestsForUid",
+      description = "Opens the consent requests of a single data producer UID and the given BURs for a data request: missing ones are "
+          + "created, withdrawn ones are reopened, all others stay as they are. A repeated call is a no-op. "
+          + "The body is optional. Without BURs, only the UID consent request is opened. "
+          + "A UID consent request with BUR consent requests takes its state from them and is never reopened directly. "
+          + "BURs may only be provided if the data request contains BUR-based data products, and must belong to the UID in AGIS. "
+          + "Returns one entry per consent request, with how it was changed. Accessible to the consumer who owns the data request."
   )
   @Produces(MediaType.APPLICATION_JSON)
   @Consumes(MediaType.APPLICATION_JSON)
   @RolesAllowed(CONSUMER_ROLE)
-  @ResponseStatus(RestResponse.StatusCode.CREATED)
-  public List<ConsentRequestCreatedDto> createConsentRequestsForDataRequest(
+  public List<ConsentRequestOpenedDto> openConsentRequestsForUid(
       @Parameter(description = "The UUID of the data request", example = "3da3a459-d3c2-48af-b8d0-02bc95146468")
       @PathParam("id") UUID dataRequestId,
-      @Valid @NotNull CreateConsentRequestsForUidDto createConsentRequestsForUidDto
+      @Parameter(description = "The UID of the data producer", example = "CHE123456789")
+      @Pattern(
+          regexp = UidValidation.UID_REGEX,
+          message = UidValidation.UID_FORMAT_MESSAGE
+      )
+      @PathParam("uid") String uid,
+      @Valid OpenConsentRequestsForUidDto openConsentRequestsForUidDto
   ) {
-    return consentRequestCreationService.createConsentRequestsForDataRequestAsCurrentConsumer(
-        dataRequestId, createConsentRequestsForUidDto);
+    var burs = openConsentRequestsForUidDto == null ? List.<String>of() : openConsentRequestsForUidDto.burs();
+    return consentRequestOpeningService.openConsentRequestsAsCurrentConsumer(dataRequestId, uid, burs);
+  }
+
+  @PUT
+  @ApiSubset({WEB_APP})
+  @Path(PATH_V1 + "/{dataRequestId}/consent-requests/open")
+  @Operation(
+      operationId = "openConsentRequestsForUids",
+      description = "Opens the consent requests of the given data producer UIDs for a data request, each with all its BURs in AGIS if "
+          + "the data request contains BUR-based data products: missing ones are created, withdrawn ones are reopened, "
+          + "all others stay as they are. "
+          + "A UID consent request with BUR consent requests takes its state from them and is never reopened directly. "
+          + "A repeated call is a no-op. Either all UIDs are opened or none. "
+          + "Returns one entry per consent request, with how it was changed. Accessible to the data producer with access to all UIDs."
+  )
+  @Produces(MediaType.APPLICATION_JSON)
+  @Consumes(MediaType.APPLICATION_JSON)
+  @RolesAllowed(PRODUCER_ROLE)
+  public List<ConsentRequestOpenedDto> openConsentRequestsForUids(
+      @Parameter(description = "The UUID of the data request", example = "3da3a459-d3c2-48af-b8d0-02bc95146468")
+      @PathParam("dataRequestId") UUID dataRequestId,
+      @Valid @NotNull OpenConsentRequestsForUidsDto openConsentRequestsForUidsDto
+  ) {
+    return consentRequestOpeningService.openConsentRequestsAsCurrentProducer(dataRequestId, openConsentRequestsForUidsDto.uids());
   }
 
   @GET
@@ -440,7 +471,7 @@ public class DataRequestController {
         .header(HttpHeaders.CONTENT_DISPOSITION, String.format("attachment; filename=\"%s\"", export.fileName()))
         .build();
   }
-  
+
   @POST
   @ApiSubset({WEB_APP})
   @Path(PATH_V1 + "/termination")

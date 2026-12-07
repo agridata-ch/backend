@@ -1,8 +1,9 @@
 package ch.agridata.agreement.mapper;
 
+import ch.agridata.agreement.dto.ConsentRequestChangeEnum;
 import ch.agridata.agreement.dto.ConsentRequestConsumerViewV2Dto;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
 import ch.agridata.agreement.dto.ConsentRequestFundamentalViewDto;
+import ch.agridata.agreement.dto.ConsentRequestOpenedDto;
 import ch.agridata.agreement.dto.ConsentRequestProducerViewDto;
 import ch.agridata.agreement.dto.ConsentRequestProducerViewV2Dto;
 import ch.agridata.agreement.dto.ConsentRequestStateEnum;
@@ -53,7 +54,7 @@ public interface ConsentRequestMapper {
   @ValueMapping(source = "NOT_CREATED", target = MappingConstants.NULL)
   ConsentRequestEntity.StateEnum toEntityStateEnum(ConsentRequestStateEnum stateEnum);
 
-  ConsentRequestCreatedDto toConsentRequestCreatedDto(ConsentRequestEntity entity, boolean isCreated);
+  ConsentRequestOpenedDto toConsentRequestOpenedDto(ConsentRequestEntity entity, ConsentRequestChangeEnum change);
 
   @Mapping(target = "lastModifiedDateTime", source = "modifiedAt")
   ConsentRequestFundamentalViewDto toConsentRequestFundamentalViewDto(ConsentRequestFundamentalViewEntity entity);

@@ -89,6 +89,16 @@ class BurAuthorizationServiceTest {
   }
 
   @Test
+  void givenFarmListedTwice_whenGetAuthorizedBurs_thenBurReturnedOnce() {
+    var farm = farm(PARENT_BER).farmToPersonRelations(farmToPersonRelations(relation(UID, VALID_SINCE)));
+    when(agisApi.fetchRegisterDataForUid(UID)).thenReturn(response(List.of(farm, farm), null));
+
+    var result = burAuthorizationService.getAuthorizedBurs(UID);
+
+    assertThat(result).extracting(BurDto::bur).containsExactly(PARENT_BER);
+  }
+
+  @Test
   void givenFarmToPersonRelationForOtherUid_whenGetAuthorizedBurs_thenFarmIsSkipped() {
     var farm = farm(PARENT_BER).farmToPersonRelations(farmToPersonRelations(relation(OTHER_UID, VALID_SINCE)));
     when(agisApi.fetchRegisterDataForUid(UID)).thenReturn(response(List.of(farm), null));
