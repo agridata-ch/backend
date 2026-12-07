@@ -91,8 +91,10 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
     ).list();
   }
 
-  public List<ConsentRequestEntity> findActiveNotWithdrawnByDataRequestIdAndDataProducerUids(UUID dataRequestId,
-                                                                                         List<String> dataProducerUids) {
+  public List<ConsentRequestEntity> findActiveNotWithdrawnByDataRequestIdAndDataProducerUids(
+      UUID dataRequestId,
+      List<String> dataProducerUids
+  ) {
     return find(
         "dataRequest.id = :dataRequestId and dataProducerUid IN :dataProducerUids and uidBurRelationUntil is null "
             + "and stateCode <> :withdrawn",
@@ -137,8 +139,10 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
     ).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
   }
 
-  public List<ConsentRequestEntity> findUidBasedByDataRequestIdAndDataProducerUids(UUID dataRequestId,
-                                                                                   List<String> dataProducerUids) {
+  public List<ConsentRequestEntity> findUidBasedByDataRequestIdAndDataProducerUids(
+      UUID dataRequestId,
+      List<String> dataProducerUids
+  ) {
     return find(
         "dataRequest.id = :dataRequestId and dataProducerUid IN :dataProducerUids and dataProducerBur is null",
         Sort.by("id"),
@@ -153,16 +157,19 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
 
   //region "Only BUR" based queries
 
-  public List<ConsentRequestEntity> findActiveBurBasedByDataRequestIdAndDataProducerUidAndBurs(UUID dataRequestId,
-                                                                                               String dataProducerUid,
-                                                                                               List<String> dataProducerBurs) {
+  public List<ConsentRequestEntity> findActiveBurBasedByDataRequestIdAndDataProducerUidAndBurs(
+      UUID dataRequestId,
+      String dataProducerUid,
+      List<String> dataProducerBurs
+  ) {
     return find(
         "dataRequest.id = :dataRequestId and dataProducerUid = :dataProducerUid and dataProducerBur IN :dataProducerBurs "
-            + "and uidBurRelationUntil is null",
+            + "and uidBurRelationUntil is null and stateCode <> :withdrawn",
         Map.of(
             "dataRequestId", dataRequestId,
             "dataProducerUid", dataProducerUid,
-            "dataProducerBurs", dataProducerBurs
+            "dataProducerBurs", dataProducerBurs,
+            "withdrawn", WITHDRAWN
         )
     ).list();
   }

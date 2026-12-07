@@ -196,6 +196,54 @@ class ConsentRequestCreationForDataRequestConsumerTest {
   }
 
   @Test
+  void givenWithdrawnBurConsentRequest_whenCreateConsentRequestsForSameBur_thenExistingRowIsReopened() throws JsonProcessingException {
+    postAsBlv(
+        UG75.uuid(),
+        CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
+    )
+        .then().statusCode(201);
+    withdrawConsentRequests(UG75.uuid(), Uid.CHE102000001.name());
+
+    var createdConsentRequests = postAsBlv(
+        UG75.uuid(),
+        CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000001.name()).burs(List.of(Bur.CODE_99920004.getCode())).build()
+    )
+        .then().statusCode(201)
+        .extract().as(new TypeRef<List<ConsentRequestCreatedDto>>() {
+        });
+
+    assertThat(createdConsentRequests)
+        .extracting(ConsentRequestCreatedDto::dataProducerBur, ConsentRequestCreatedDto::isCreated)
+        .containsExactlyInAnyOrder(tuple(null, false), tuple(Bur.CODE_99920004.getCode(), false));
+    assertThat(consentRequestStates(UG75.uuid(), Uid.CHE102000001.name()))
+        .extracting(row -> row[0], row -> row[1])
+        .containsExactlyInAnyOrder(
+            tuple(null, "OPENED"),
+            tuple(Bur.CODE_99920004.getCode(), "OPENED")
+        );
+  }
+
+  @Test
+  void givenWithdrawnUidConsentRequestWithoutBurs_whenCreateConsentRequestsAgain_thenUidRowIsReopened() throws JsonProcessingException {
+    postAsBlv(
+        UG75.uuid(),
+        CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000002.name()).burs(List.of()).build()
+    )
+        .then().statusCode(201);
+    withdrawConsentRequests(UG75.uuid(), Uid.CHE102000002.name());
+
+    postAsBlv(
+        UG75.uuid(),
+        CreateConsentRequestsForUidDto.builder().uid(Uid.CHE102000002.name()).burs(List.of()).build()
+    )
+        .then().statusCode(201);
+
+    assertThat(consentRequestStates(UG75.uuid(), Uid.CHE102000002.name()))
+        .extracting(row -> row[0], row -> row[1])
+        .containsExactly(tuple(null, "OPENED"));
+  }
+
+  @Test
   void givenBurNotBelongingToUid_whenCreateConsentRequests_thenBadRequestAndNothingCreated() throws JsonProcessingException {
     postAsBlv(
         UG75.uuid(),
@@ -400,6 +448,16 @@ class ConsentRequestCreationForDataRequestConsumerTest {
         .setParameter("dataRequestId", dataRequestId)
         .setParameter("uid", uid)
         .setParameter("bur", bur)
+        .executeUpdate());
+  }
+
+  private void withdrawConsentRequests(UUID dataRequestId, String uid) {
+    QuarkusTransaction.requiringNew().run(() -> entityManager.createNativeQuery("""
+            UPDATE consent_request SET state_code = 'WITHDRAWN'
+            WHERE data_request_id = :dataRequestId AND data_producer_uid = :uid
+            """)
+        .setParameter("dataRequestId", dataRequestId)
+        .setParameter("uid", uid)
         .executeUpdate());
   }
 

@@ -52,7 +52,8 @@ public class ConsentRequestCreationService {
   private static final Set<DataRequestEntity.DataRequestStateEnum> CONSENT_REQUEST_ALLOWED_STATES = EnumSet.of(
       DataRequestEntity.DataRequestStateEnum.ACTIVE,
       DataRequestEntity.DataRequestStateEnum.PAUSED,
-      DataRequestEntity.DataRequestStateEnum.TERMINATION_PENDING);
+      DataRequestEntity.DataRequestStateEnum.TERMINATION_PENDING
+  );
 
   private final ConsentRequestRepository consentRequestRepository;
   private final ConsentRequestMapper consentRequestMapper;
@@ -81,9 +82,10 @@ public class ConsentRequestCreationService {
    *
    * <p>The UID-based consent request ({@code dataProducerBur} is {@code null}) is created only if it does not exist yet. BURs may only be
    * provided if the data request contains at least one BUR-based data product. When BURs are provided, they are validated against the
-   * UID's BURs in AGIS and against existing consent requests: an active (non-expired) consent
+   * UID's BURs in AGIS and against existing consent requests: an active (non-expired), not withdrawn consent
    * request for the UID and one of the BURs makes the whole request invalid. A new BUR-based consent request is then created for every
-   * provided BUR, even if an expired consent request for that UID/BUR combination already exists.
+   * provided BUR, even if an expired consent request for that UID/BUR combination already exists. Consent requests withdrawn by the
+   * consumer are reopened instead, the UID consent request included if the UID has no BUR consent requests.
    */
   @RolesAllowed(CONSUMER_ROLE)
   public List<ConsentRequestCreatedDto> createConsentRequestsForDataRequestAsCurrentConsumer(
@@ -105,11 +107,13 @@ public class ConsentRequestCreationService {
       var consentRequestState = resolveConsentRequestState(products);
       var createdConsentRequests = new ArrayList<ConsentRequestCreatedDto>();
       createdConsentRequests.add(createConsentRequestIfMissing(dataRequest, consentRequestState, uid, null, null));
-      burs.forEach(bur ->
-          createdConsentRequests.add(createConsentRequest(dataRequest, consentRequestState, uid, bur, relationSinceByBur.get(bur)))
-      );
+      burs.forEach(bur -> createdConsentRequests.add(
+          createOrReopenBurBasedConsentRequest(dataRequest, consentRequestState, uid, bur, relationSinceByBur.get(bur))
+      ));
 
-      if (!burs.isEmpty()) {
+      if (burs.isEmpty()) {
+        reopenUidBasedConsentRequest(dataRequest, consentRequestState, uid);
+      } else {
         consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), uid);
       }
       return createdConsentRequests;
@@ -155,11 +159,11 @@ public class ConsentRequestCreationService {
 
     if (hasBurProducts) {
       userApi.getAuthorizedBurs(uid).stream()
-          .map(bur -> createOrReopenConsentRequest(dataRequest, consentRequestState, bur.uid(), bur.bur(), bur.relationSince()))
+          .map(bur -> createOrReopenBurBasedConsentRequest(dataRequest, consentRequestState, bur.uid(), bur.bur(), bur.relationSince()))
           .forEach(createdConsentRequests::add);
       consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), uid);
     }
-    reopenWithdrawnUidConsentRequestWithoutBurConsentRequests(dataRequest, consentRequestState, uid);
+    reopenUidBasedConsentRequest(dataRequest, consentRequestState, uid);
 
     return createdConsentRequests;
   }
@@ -168,7 +172,7 @@ public class ConsentRequestCreationService {
    * Reopens the withdrawn UID consent request of a UID without active BUR consent requests. With active BUR consent requests, the state of
    * the UID consent request is derived from them by {@link ConsentRequestSyncService} instead.
    */
-  private void reopenWithdrawnUidConsentRequestWithoutBurConsentRequests(
+  private void reopenUidBasedConsentRequest(
       DataRequestEntity dataRequest,
       ConsentRequestEntity.StateEnum consentRequestState,
       String uid
@@ -294,9 +298,10 @@ public class ConsentRequestCreationService {
 
   /**
    * Like {@link #createConsentRequestIfMissing}, but an existing consent request withdrawn by the consumer is reopened instead of being
-   * returned unchanged. Only used for BUR consent requests, see {@link #reopenWithdrawnUidConsentRequestWithoutBurConsentRequests}.
+   * returned unchanged. Only used for BUR consent requests;
+   * for the UID consent request see {@link #reopenUidBasedConsentRequest}.
    */
-  private ConsentRequestCreatedDto createOrReopenConsentRequest(
+  private ConsentRequestCreatedDto createOrReopenBurBasedConsentRequest(
       DataRequestEntity dataRequest,
       ConsentRequestEntity.StateEnum consentRequestState,
       String uid,
