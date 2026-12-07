@@ -1,3 +1,9 @@
+## [1.24.1-rc.1](https://github.com/agridata-ch/backend/compare/v1.24.0...v1.24.1-rc.1) (2026-12-07)
+
+### Bug Fixes
+
+* **trivy:** fix trivy vulnerabilities ([35c31f2](https://github.com/agridata-ch/backend/commit/35c31f285fd6797e37319866682d8cda15119557))
+
 ## [1.24.0](https://github.com/agridata-ch/backend/compare/v1.23.0...v1.24.0) (2026-12-03)
 
 ### Features
