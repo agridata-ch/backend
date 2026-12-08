@@ -79,6 +79,16 @@ class GetUsersTest {
   }
 
   @Test
+  void givenSortByMobileNumber_getProducers_returnsOk() {
+    AuthTestUtils.requestAs(SUPPORT)
+        .queryParam("sortBy", "mobileNumber")
+        .when()
+        .get(UserController.PATH + "/producers")
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
   void givenNewProducer_whenFirstRequest_thenProducerCreatedWithAllUserData() {
     QuarkusTransaction.requiringNew().run(() -> em.createNativeQuery("DELETE FROM users WHERE agate_login_id = :agateLoginId")
         .setParameter("agateLoginId", PRODUCER_B.getAgateLoginId())

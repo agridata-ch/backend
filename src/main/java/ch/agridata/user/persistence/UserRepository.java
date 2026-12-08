@@ -29,11 +29,13 @@ public class UserRepository extends BaseSearchRepository<UserEntity, UUID> {
   public static final String GIVEN_NAME = "givenName";
   public static final String FAMILY_NAME = "familyName";
   public static final String PHONE_NUMBER = "phoneNumber";
+  public static final String MOBILE_NUMBER = "mobileNumber";
   public static final String LAST_LOGIN_DATE = "lastLoginDate";
   public static final SearchField FIELD_EMAIL = SearchField.simple(EMAIL);
   public static final SearchField FIELD_GIVEN_NAME = SearchField.simple(GIVEN_NAME);
   public static final SearchField FIELD_FAMILY_NAME = SearchField.simple(FAMILY_NAME);
   public static final SearchField FIELD_PHONE_NUMBER = SearchField.simple(PHONE_NUMBER);
+  public static final SearchField FIELD_MOBILE_NUMBER = SearchField.simple(MOBILE_NUMBER);
   public static final SearchField FIELD_LAST_LOGIN_DATE = SearchField.simple(LAST_LOGIN_DATE);
   public static final String UID = "uid";
   public static final String LAST_ACCEPTED_AGB_DATE = "lastAcceptedAgbDate";
@@ -49,12 +51,14 @@ public class UserRepository extends BaseSearchRepository<UserEntity, UUID> {
   private static final FilterField FIELD_AGB_ACCEPTANCE_STATUS =
       new FilterField(AGB_ACCEPTANCE_STATUS_EXPRESSION, value -> AgbAcceptanceStatusEnum.valueOf(value).name());
 
-  private static final List<SearchField> SEARCHABLE_FIELDS = List.of(FIELD_EMAIL, FIELD_GIVEN_NAME, FIELD_FAMILY_NAME, FIELD_PHONE_NUMBER);
+  private static final List<SearchField> SEARCHABLE_FIELDS =
+      List.of(FIELD_EMAIL, FIELD_GIVEN_NAME, FIELD_FAMILY_NAME, FIELD_PHONE_NUMBER, FIELD_MOBILE_NUMBER);
   private static final Map<String, SearchField> SORTABLE_FIELDS = Map.of(
       EMAIL, FIELD_EMAIL,
       GIVEN_NAME, FIELD_GIVEN_NAME,
       FAMILY_NAME, FIELD_FAMILY_NAME,
       PHONE_NUMBER, FIELD_PHONE_NUMBER,
+      MOBILE_NUMBER, FIELD_MOBILE_NUMBER,
       LAST_LOGIN_DATE, FIELD_LAST_LOGIN_DATE
   );
   private static final Map<String, SearchField> AGB_ACCEPTANCE_SORTABLE_FIELDS = Map.of(

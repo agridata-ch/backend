@@ -585,6 +585,8 @@ DELETE FROM agb_revision; -- TRUNCATE would fail due to references
     ('00000000-e29b-41d4-a716-446655440053', false, '2023-03-08 08:30:00', '2023-03-08 08:30:00', 'dummy_53', 'agate_user_53', 'river.martin@processes.dummy.com', null, null, 'Switzerland', 'Opfikon', '8152', 'Wallisellerstrasse 8', 'Martin', 'River', '+41791117755', '2024-03-08 14:41:22', 'USR053', jsonb_build_array('agridata.ch.Agridata_Einwilliger')),
     ('00000000-e29b-41d4-a716-446655440054', false, '2023-03-09 12:40:00', '2023-03-09 12:40:00', 'dummy_54', 'agate_user_54', 'sage.johnson@frameworks.dummy.com', null, null, 'Switzerland', 'Dübendorf', '8600', 'Bahnhofstrasse 26', 'Johnson', 'Sage', '+41792228866', '2024-03-09 08:29:58', 'USR054', jsonb_build_array('agridata.ch.Agridata_Einwilliger'));
 
+    UPDATE public.users SET mobile_number = phone_number, phone_number = '+4131' || substring(phone_number from 6) WHERE phone_number IS NOT NULL;
+
     -- ===============================================
     -- agb_revision
     -- ===============================================
