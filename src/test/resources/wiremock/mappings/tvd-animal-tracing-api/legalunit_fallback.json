@@ -1,0 +1,20 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/tvd/animal-tracing/v1\\.0/customer/legalunits/(CHE|ZZZ)[0-9]{9}"
+  },
+  "response": {
+    "status": 404,
+    "jsonBody": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "detail": "Die rechtliche Einheit wurde nicht gefunden.",
+      "traceId": "00-7574ac9f9fc41426994f00eaabf815a2-4e8c357e35350eee-01"
+    },
+    "headers": {
+      "Content-Type": "application/problem+json"
+    }
+  }
+}

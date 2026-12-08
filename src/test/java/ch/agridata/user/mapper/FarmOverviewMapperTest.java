@@ -6,7 +6,9 @@ import ch.agridata.agis.dto.AgisAddressInformationType;
 import ch.agridata.agis.dto.AgisMailAddressType;
 import ch.agridata.agis.dto.AgisOrganisationMailAddressInfoType;
 import ch.agridata.agis.dto.AgisPersonMailAddressInfoType;
+import ch.agridata.tvd.dto.TvdLegalUnitDto;
 import ch.agridata.user.dto.AddressDto;
+import ch.agridata.user.dto.CompanyDto;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -70,6 +72,48 @@ class FarmOverviewMapperTest {
         .postOfficeBox("Postfach 12")
         .town("Bern")
         .build());
+  }
+
+  @Test
+  void givenTvdLegalUnit_whenToCompanyDto_thenNameAndAddressMapped() {
+    var legalUnit = TvdLegalUnitDto.builder()
+        .uid("ZZZ199984068")
+        .firstName("Nico")
+        .lastName("Demomann")
+        .address(TvdLegalUnitDto.Address.builder()
+            .street("Pferdeweg")
+            .houseNumber("7a")
+            .zipCode("3014")
+            .town("Bern")
+            .country("CH")
+            .postOfficeBoxText("Postfach")
+            .postOfficeBoxNumber(2)
+            .attentionOfAddressLine("c/o Muster")
+            .build())
+        .build();
+
+    assertThat(mapper.toCompanyDto(legalUnit)).isEqualTo(CompanyDto.builder()
+        .uid("ZZZ199984068")
+        .name("Nico Demomann")
+        .address(AddressDto.builder()
+            .addressLine("c/o Muster")
+            .street("Pferdeweg")
+            .houseNumber("7a")
+            .postOfficeBox("Postfach 2")
+            .zipCode("3014")
+            .town("Bern")
+            .build())
+        .build());
+  }
+
+  @Test
+  void givenTvdLegalUnitWithoutFirstNameAndAddress_whenToCompanyDto_thenNameIsLastNameAndAddressIsNull() {
+    var legalUnit = TvdLegalUnitDto.builder().uid("ZZZ199984068").lastName("Demomann").build();
+
+    var company = mapper.toCompanyDto(legalUnit);
+
+    assertThat(company.name()).isEqualTo("Demomann");
+    assertThat(company.address()).isNull();
   }
 
   @Test

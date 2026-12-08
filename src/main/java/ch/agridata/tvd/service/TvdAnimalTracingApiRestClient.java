@@ -2,6 +2,7 @@ package ch.agridata.tvd.service;
 
 import ch.agridata.common.filters.RestClientLoggingFilter;
 import ch.agridata.tvd.dto.TvdEquidOwnerUidDto;
+import ch.agridata.tvd.dto.TvdLegalUnitDto;
 import io.quarkus.cache.CacheResult;
 import io.quarkus.oidc.client.filter.OidcClientFilter;
 import jakarta.ws.rs.GET;
@@ -31,5 +32,10 @@ public interface TvdAnimalTracingApiRestClient {
   @Produces(MediaType.APPLICATION_JSON)
   @CacheResult(cacheName = "tvd-api-fetch-equid-owner-legal-units")
   TvdEquidOwnerUidDto fetchEquidOwnerLegalUnits(@PathParam("agateLoginId") String agateLoginId);
+
+  @GET
+  @Path("v1.0/customer/legalunits/{uid}")
+  @Produces(MediaType.APPLICATION_JSON)
+  TvdLegalUnitDto fetchLegalUnit(@PathParam("uid") String uid);
 
 }
