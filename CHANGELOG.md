@@ -1,3 +1,9 @@
+## [1.25.0-rc.2](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.1...v1.25.0-rc.2) (2026-12-08)
+
+### Features
+
+* **user:** update phone prefix, add mobile to test data,add mobile sorting/filtering ([5cf75f7](https://github.com/agridata-ch/backend/commit/5cf75f781f7bf4a1cac30fa066a9d47e23f43767)), closes [DIGIB2-1470](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1470)
+
 ## [1.25.0-rc.1](https://github.com/agridata-ch/backend/compare/v1.24.1-rc.1...v1.25.0-rc.1) (2026-12-07)
 
 ### Features
