@@ -26,13 +26,13 @@ import org.jspecify.annotations.NonNull;
 @RequiredArgsConstructor
 public class NotificationService {
 
-  @ConfigProperty(name = "agridata.notifications.frontend-url-paths.admin-path", defaultValue = "/admin/{id}")
+  @ConfigProperty(name = "agridata.notifications.frontend-url-paths.admin-path")
   String dataRequestAdminPath;
 
-  @ConfigProperty(name = "agridata.notifications.frontend-url-paths.provider-path", defaultValue = "/data-requests-provider/{id}")
+  @ConfigProperty(name = "agridata.notifications.frontend-url-paths.provider-path")
   String dataRequestProviderPath;
 
-  @ConfigProperty(name = "agridata.notifications.frontend-url-paths.consumer-path", defaultValue = "/data-requests/{id}")
+  @ConfigProperty(name = "agridata.notifications.frontend-url-paths.consumer-path")
   String dataRequestConsumerPath;
 
   @ConfigProperty(name = "agridata.base-url")

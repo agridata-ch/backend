@@ -48,7 +48,7 @@ public class OtpChallengeService {
   private final Clock clock;
   private final Random random = new SecureRandom();
 
-  @ConfigProperty(name = VALIDATION_ENABLED_PROPERTY, defaultValue = "true")
+  @ConfigProperty(name = VALIDATION_ENABLED_PROPERTY)
   boolean validationEnabled;
 
   @Transactional

@@ -48,7 +48,7 @@ public class ConsentRequestLegallyPermittedService {
       AgisApi agisApi,
       UserApi userApi,
       BackgroundTaskRunner backgroundTaskRunner,
-      @ConfigProperty(name = "agridata.agreement.legally-permitted-consent.enabled", defaultValue = "true") boolean enabled,
+      @ConfigProperty(name = "agridata.agreement.legally-permitted-consent.enabled") boolean enabled,
       @ConfigProperty(name = "agridata.agreement.legally-permitted-consent.queue-capacity") int queueCapacity
   ) {
     this.consentRequestCreationService = consentRequestCreationService;

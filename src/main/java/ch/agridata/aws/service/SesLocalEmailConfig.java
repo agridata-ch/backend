@@ -22,7 +22,7 @@ import software.amazon.awssdk.services.ses.model.VerifyEmailAddressRequest;
 @RequiredArgsConstructor
 public class SesLocalEmailConfig {
 
-  @ConfigProperty(name = "agridata.email.sender-address")
+  @ConfigProperty(name = "agridata.aws.email-sender-address")
   String senderAddress;
 
   private final SesClient sesClient;

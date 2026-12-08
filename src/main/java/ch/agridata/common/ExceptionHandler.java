@@ -51,7 +51,7 @@ public class ExceptionHandler {
 
   private static final String DEFAULT_EXCEPTION_MESSAGE = "An error occurred";
 
-  @ConfigProperty(name = "agridata.exception-handling.return-debug", defaultValue = "false")
+  @ConfigProperty(name = "agridata.exception-handling.return-debug")
   boolean returnDebug;
 
   @ServerExceptionMapper(Throwable.class)
