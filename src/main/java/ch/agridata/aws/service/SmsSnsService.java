@@ -25,7 +25,7 @@ public class SmsSnsService implements SmsApi {
 
   private final SnsClient snsClient;
 
-  @ConfigProperty(name = SEND_SMS_ENABLED_PROPERTY, defaultValue = "true")
+  @ConfigProperty(name = SEND_SMS_ENABLED_PROPERTY)
   boolean smsSendingEnabled;
 
   @Override

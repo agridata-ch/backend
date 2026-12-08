@@ -8,12 +8,10 @@ import ch.agridata.tvd.dto.TvdEquidOwnerUidDto;
 import ch.agridata.user.dto.UidDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.temporal.ChronoUnit;
-import java.util.Collections;
 import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.faulttolerance.Fallback;
 import org.eclipse.microprofile.faulttolerance.Retry;
 import org.eclipse.microprofile.faulttolerance.Timeout;
@@ -30,19 +28,12 @@ import org.eclipse.microprofile.faulttolerance.Timeout;
 @Slf4j
 public class EquidOwnerUidProvider {
 
-  @ConfigProperty(name = "agridata.tvd-equid-owner-dropdown.enabled", defaultValue = "false")
-  boolean featureEnabled;
-
   private final TvdApi tvdApi;
 
   @Retry(maxRetries = 1)
   @Timeout(value = 2, unit = ChronoUnit.SECONDS)
   @Fallback(fallbackMethod = "fallbackAuthorizedUids")
   public List<UidDto> getAuthorizedUids(@NonNull String agateLoginId) {
-    // TODO: Remove this feature flag once it’s enabled in all environments.
-    if (!featureEnabled) {
-      return Collections.emptyList();
-    }
     var uids = tvdApi.fetchEquidOwnerLegalUnits(agateLoginId);
     return uids.stream()
         .map(this::buildDto)

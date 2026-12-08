@@ -15,16 +15,16 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 @ApplicationScoped
 public class SwaggerStartupLogger {
 
-  @ConfigProperty(name = "quarkus.http.port", defaultValue = "8080")
+  @ConfigProperty(name = "quarkus.http.port")
   int port;
 
-  @ConfigProperty(name = "quarkus.http.host", defaultValue = "localhost")
+  @ConfigProperty(name = "quarkus.http.host")
   String host;
 
-  @ConfigProperty(name = "quarkus.swagger-ui.path", defaultValue = "/q/swagger-ui")
+  @ConfigProperty(name = "quarkus.swagger-ui.path")
   String swaggerUiPath;
 
-  @ConfigProperty(name = "quarkus.swagger-ui.enable", defaultValue = "true")
+  @ConfigProperty(name = "quarkus.swagger-ui.enabled")
   boolean swaggerUiEnabled;
 
   @PostConstruct

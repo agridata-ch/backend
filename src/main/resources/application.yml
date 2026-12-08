@@ -1,30 +1,46 @@
+# Values written as ${ENV_VAR} without default are environment specific and set by the infrastructure repository.
+# The local and test profiles define them in application-local.yml / application-test.yml.
 agridata:
+  base-url: ${AGRIDATA_BASE_URL}
   exception-handling:
     return-debug: true
   agreement:
+    contract-bucket-name: ${AGRIDATA_AGREEMENT_CONTRACT_BUCKET_NAME}
     otp:
       validation:
         enabled: true
     legally-permitted-consent:
       enabled: true
       queue-capacity: 10000
+  bit:
+    signature:
+      key-bearer: "BLW-Agridata"
+      profile: "BLW-Agridata-SR-hs"
   aws:
+    email-sender-address: ${AGRIDATA_AWS_EMAIL_SENDER_ADDRESS}
     send-sms:
+      enabled: true
+    send-email:
+      enabled: true
+  tvd:
+    equid-owner-endpoint:
       enabled: true
   notifications:
     frontend-url-paths:
       admin-path: "/admin/{id}"
       consumer-path: "/data-requests/{id}"
       provider-path: "/data-requests-provider/{id}"
+  user:
+    uid-authorization:
+      min-relation-age: ${AGRIDATA_USER_UID_AUTHORIZATION_MIN_RELATION_AGE}
   product:
+    uploads-bucket-name: ${AGRIDATA_PRODUCT_UPLOADS_BUCKET_NAME}
+    documents:
+      max-size-bytes: 10485760
     scan-recovery:
       pending-timeout: PT15M
     data-provider:
       max-concurrent-requests: 50 # per data provider
-bit:
-  signature:
-    key-bearer: "BLW-Agridata"
-    profile: "BLW-Agridata-SR-hs"
 quarkus:
   cache:
     caffeine:
@@ -83,7 +99,6 @@ quarkus:
       system: true
       http-server:
         enabled: true
-
   log:
     category:
       "ch.agridata.common.filters":
@@ -155,6 +170,7 @@ quarkus:
     oauth-scopes: openid offline_access
     oauth-use-pkce-with-authorization-code-grant: true
     enabled: true
+    path: /q/swagger-ui
     urls:
       All: /q/openapi
       agridata.ch Web App: /q/openapi/subsets/agridata.ch%20Web%20App
