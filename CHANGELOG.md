@@ -1,3 +1,9 @@
+## [1.25.0-rc.3](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.2...v1.25.0-rc.3) (2026-12-10)
+
+### Features
+
+* **config:** harmonize config keys and remove feature ([6c44657](https://github.com/agridata-ch/backend/commit/6c4465794653e0b181cd7800c54f91d63b653b91)), closes [DIGIB2-1922](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1922)
+
 ## [1.25.0-rc.2](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.1...v1.25.0-rc.2) (2026-12-08)
 
 ### Features
