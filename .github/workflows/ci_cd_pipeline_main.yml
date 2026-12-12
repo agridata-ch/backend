@@ -76,6 +76,7 @@ jobs:
     needs: build-push-image
     with:
       account-id: 472294263228 # testing
+      environment: testing
       image: ${{needs.build-push-image.outputs.image}}
       cluster: agridata-ecs-cluster
     secrets: inherit
@@ -87,6 +88,7 @@ jobs:
     needs: build-push-image
     with:
       account-id: 863518438092 # integration
+      environment: integration
       image: ${{needs.build-push-image.outputs.image}}
       cluster: agridata-ecs-cluster
     secrets: inherit
