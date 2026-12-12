@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.Builder;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -14,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * Represents a data product with identifiers, source system, name, description, and source-specific product ID. It provides the essential
  * structure for client-facing product listings.
  *
- * @CommentLastReviewed 2025-08-25
+ * @CommentLastReviewed 2026-12-08
  */
 @Builder
 public record DataProductDto(
@@ -122,4 +123,15 @@ public record DataProductDto(
 )
 
     implements Serializable {
+
+  /**
+   * Returns whether any of the products is fetched through a BUR-based flow, so the producer is identified by BURs. Products without a flow
+   * code count as not BUR-based.
+   */
+  public static boolean isAnyBurBased(List<DataProductDto> products) {
+    return products.stream()
+        .map(DataProductDto::flowCode)
+        .filter(Objects::nonNull)
+        .anyMatch(FlowCodeEnum::isBurBased);
+  }
 }

@@ -1,7 +1,10 @@
 package ch.agridata.agreement.service;
 
-import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.LEGALLY_PERMITTED;
+import static ch.agridata.agreement.dto.ConsentRequestChangeEnum.CREATED;
+import static ch.agridata.agreement.dto.ConsentRequestChangeEnum.REOPENED;
+import static ch.agridata.agreement.dto.ConsentRequestChangeEnum.EXISTING;
 import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.GRANTED;
+import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.LEGALLY_PERMITTED;
 import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.OPENED;
 import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.WITHDRAWN;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,9 +19,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ch.agridata.agis.api.AgisApi;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
-import ch.agridata.agreement.dto.CreateConsentRequestDto;
+import ch.agridata.agreement.dto.ConsentRequestOpenedDto;
 import ch.agridata.agreement.mapper.ConsentRequestMapper;
 import ch.agridata.agreement.mapper.ConsentRequestMapperImpl;
 import ch.agridata.agreement.persistence.ConsentRequestEntity;
@@ -26,6 +27,7 @@ import ch.agridata.agreement.persistence.ConsentRequestRepository;
 import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
+import ch.agridata.agreement.service.ConsentRequestStateService.Actor;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
@@ -52,9 +54,18 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+/**
+ * Unit tests for {@link ConsentRequestOpeningService}. Business rules covered: opening is idempotent (missing consent requests are
+ * created, withdrawn ones reopened, all others stay as they are), and the UID consent request is the parent of its BUR consent requests.
+ * A plain UID consent request has its own state and is reopened directly; once BUR consent requests exist, its state is derived from them
+ * by the sync and it is never reopened directly.
+ *
+ * @CommentLastReviewed 2026-12-09
+ */
 @ExtendWith(MockitoExtension.class)
-class ConsentRequestCreationServiceTest {
+class ConsentRequestOpeningServiceTest {
 
+  static final String CONSUMER_UID = "CHE000000001";
   static final String UID1 = "uid1";
   static final String UID2 = "uid2";
   static final String UID3 = "uid3";
@@ -67,13 +78,9 @@ class ConsentRequestCreationServiceTest {
   @Mock
   private ConsentRequestRepository consentRequestRepository;
   @Mock
-  private DataRequestQueryService dataRequestQueryService;
-  @Mock
   private AgridataSecurityIdentity agridataSecurityIdentity;
   @Mock
   private UserApi userApi;
-  @Mock
-  private AgisApi agisApi;
   @Mock
   private DataRequestRepository dataRequestRepository;
   @Mock
@@ -83,21 +90,20 @@ class ConsentRequestCreationServiceTest {
   @Mock
   private ConsentRequestSyncService consentRequestSyncService;
   @Mock
-  private AuditingService auditingService;
+  private ConsentRequestStateService consentRequestStateService;
   @InjectMocks
-  private ConsentRequestCreationService service;
+  private ConsentRequestOpeningService service;
 
   @BeforeEach
   void setup() {
     lenient().when(sessionFactory.fromTransaction(any())).thenAnswer(invocation -> {
-      Function<Object, List<ConsentRequestCreatedDto>> transactionFunction = invocation.getArgument(0);
+      Function<Object, Object> transactionFunction = invocation.getArgument(0);
       return transactionFunction.apply(null);
-
     });
   }
 
   @Test
-  void givenActiveDataRequestAndAuthorizedUids_whenCreateConsentRequests_thenCreateConsentRequestsTransactional() {
+  void givenActiveDataRequestAndAuthorizedUids_whenOpenConsentRequests_thenMissingConsentRequestsAreCreated() {
     // Given
     UUID dataProductId = UUID.randomUUID();
     UUID dataRequestId = UUID.randomUUID();
@@ -105,8 +111,6 @@ class ConsentRequestCreationServiceTest {
     String agateLoginId = "test-agateLoginId";
 
     List<String> authorizedUids = List.of(UID1, UID2, UID3);
-    List<CreateConsentRequestDto> createConsentRequestDtos =
-        authorizedUids.stream().map(uid -> CreateConsentRequestDto.builder().dataRequestId(dataRequestId).uid(uid).build()).toList();
     List<UidDto> uidDtos = authorizedUids.stream().map(uid -> UidDto.builder().uid(uid).build()).toList();
 
     DataRequestEntity dataRequest = DataRequestEntity.builder()
@@ -115,30 +119,15 @@ class ConsentRequestCreationServiceTest {
         .dataProducts(List.of(DataRequestDataProductEntity.builder().dataProductId(dataProductId).build()))
         .build();
 
-    // Mock existing consent requests (uid2 already has one)
+    // uid2 already has an opened consent request
     ConsentRequestEntity existingConsentRequest = ConsentRequestEntity.builder()
         .dataProducerUid(UID2)
+        .stateCode(OPENED)
         .build();
 
-    ConsentRequestCreatedDto dto1 = ConsentRequestCreatedDto.builder()
-        .id(UUID.randomUUID())
-        .dataProducerUid(UID1)
-        .isCreated(true)
-        .build();
+    UUID id1 = UUID.randomUUID();
+    UUID id3 = UUID.randomUUID();
 
-    ConsentRequestCreatedDto dto2 = ConsentRequestCreatedDto.builder()
-        .id(null)
-        .dataProducerUid(UID2)
-        .isCreated(false)
-        .build();
-
-    ConsentRequestCreatedDto dto3 = ConsentRequestCreatedDto.builder()
-        .id(UUID.randomUUID())
-        .dataProducerUid(UID3)
-        .isCreated(true)
-        .build();
-
-    // Mock interactions
     when(dataRequestRepository.findByIdOptional(dataRequestId)).thenReturn(Optional.of(dataRequest));
     when(dataProductApi.getActiveProductsByIds(List.of(dataProductId)))
         .thenReturn(List.of(DataProductDto.builder().id(dataProductId).flowCode(FlowCodeEnum.UID_BASED_PRE_VALIDATION)
@@ -146,34 +135,31 @@ class ConsentRequestCreationServiceTest {
     when(agridataSecurityIdentity.getKtIdP()).thenReturn(ktIdP);
     when(agridataSecurityIdentity.getAgateLoginId()).thenReturn(agateLoginId);
     when(userApi.getAuthorizedUids(ktIdP, agateLoginId)).thenReturn(uidDtos);
-    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequestId, UID1))
-        .thenReturn(List.of());
+    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequestId, UID1)).thenReturn(List.of());
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequestId, UID2))
         .thenReturn(List.of(existingConsentRequest));
-    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequestId, UID3))
-        .thenReturn(List.of());
+    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequestId, UID3)).thenReturn(List.of());
     doAnswer(invocation -> {
       ConsentRequestEntity e = invocation.getArgument(0);
-      // behave based on e.getDataProducerUid()
       switch (e.getDataProducerUid()) {
-        case UID1 -> e.setId(dto1.id());
-        case UID3 -> e.setId(dto3.id());
+        case UID1 -> e.setId(id1);
+        case UID3 -> e.setId(id3);
         default -> throw new NotFoundException();
       }
-      return null; // void method
+      return null;
     }).when(consentRequestRepository).persist(any(ConsentRequestEntity.class));
 
     // When
-    List<ConsentRequestCreatedDto> result = service.createConsentRequests(createConsentRequestDtos);
+    List<ConsentRequestOpenedDto> result = service.openConsentRequestsAsCurrentProducer(dataRequestId, authorizedUids);
 
     // Then
     assertThat(result)
-        .hasSize(3)
-        .containsExactlyInAnyOrder(dto1, dto2, dto3);
+        .extracting(ConsentRequestOpenedDto::id, ConsentRequestOpenedDto::dataProducerUid, ConsentRequestOpenedDto::change)
+        .containsExactly(tuple(id1, UID1, CREATED), tuple(null, UID2, EXISTING), tuple(id3, UID3, CREATED));
   }
 
   @Test
-  void givenInactiveDataRequest_whenCreateConsentRequests_thenThrowIllegalStateException() {
+  void givenInactiveDataRequest_whenOpenConsentRequests_thenThrowIllegalStateException() {
     // Given
     UUID dataRequestId = UUID.randomUUID();
     DataRequestEntity inactiveDataRequest = DataRequestEntity.builder()
@@ -185,53 +171,49 @@ class ConsentRequestCreationServiceTest {
     when(userApi.getAuthorizedUids(any(), any())).thenReturn(List.of(UidDto.builder().uid("test").build()));
 
     // When & Then
-    assertThatThrownBy(() -> service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequestId).uid("test").build())))
+    assertThatThrownBy(() -> service.openConsentRequestsAsCurrentProducer(dataRequestId, List.of("test")))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(dataRequestId.toString());
   }
 
   @Test
-  void givenNonExistentDataRequest_whenCreateConsentRequests_thenThrowNotFoundException() {
+  void givenNonExistentDataRequest_whenOpenConsentRequests_thenThrowNotFoundException() {
     // Given
     UUID dataRequestId = UUID.randomUUID();
     when(dataRequestRepository.findByIdOptional(dataRequestId)).thenReturn(Optional.empty());
     when(userApi.getAuthorizedUids(any(), any())).thenReturn(List.of(UidDto.builder().uid("test").build()));
 
     // When & Then
-    assertThatThrownBy(() -> service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequestId).uid("test").build()))
-    )
+    assertThatThrownBy(() -> service.openConsentRequestsAsCurrentProducer(dataRequestId, List.of("test")))
         .isInstanceOf(NotFoundException.class)
         .hasMessage(dataRequestId.toString());
   }
 
   @Test
-  void givenNoAccessTouid_whenCreateConsentRequests_thenThrowIllegalArgumentException() {
+  void givenNoAccessToUid_whenOpenConsentRequests_thenThrowIllegalArgumentExceptionBeforeAnyLookup() {
     // Given
     UUID dataRequestId = UUID.randomUUID();
 
-    when(userApi.getAuthorizedUids(any(), any())).thenReturn(List.of());
+    when(userApi.getAuthorizedUids(any(), any())).thenReturn(List.of(UidDto.builder().uid(UID1).build()));
 
     // When & Then
-    assertThatThrownBy(() -> service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequestId).uid("testuid").build())))
+    assertThatThrownBy(() -> service.openConsentRequestsAsCurrentProducer(dataRequestId, List.of(UID1, "testuid")))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("testuid");
 
+    verify(dataRequestRepository, never()).findByIdOptional(any());
     verify(consentRequestRepository, never()).persist(any(ConsentRequestEntity.class));
     verify(userApi, never()).getAuthorizedBurs(anyString());
   }
 
   @Test
-  void givenDataRequestWithoutBurProducts_whenCreateConsentRequests_thenOnlyUidConsentRequestIsCreated() {
+  void givenDataRequestWithoutBurProducts_whenOpenConsentRequests_thenOnlyUidConsentRequestIsCreated() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.UID_BASED_PRE_VALIDATION);
     givenAuthorizedProducer(dataRequest);
 
     // When
-    service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
     assertThat(persistedConsentRequests()).singleElement().satisfies(consentRequest -> {
@@ -248,7 +230,7 @@ class ConsentRequestCreationServiceTest {
       "BUR_BASED_PRE_VALIDATION", "BUR_BASED_POST_VALIDATION", "UNBOUND_BUR_BASED_POST_VALIDATION"
   }
   )
-  void givenDataRequestWithBurProduct_whenCreateConsentRequests_thenBurConsentRequestsAreCreated(FlowCodeEnum flowCode) {
+  void givenDataRequestWithBurProduct_whenOpenConsentRequests_thenBurConsentRequestsAreCreated(FlowCodeEnum flowCode) {
     // Given
     var dataRequest = activeDataRequestWithProduct(flowCode);
     givenAuthorizedProducer(dataRequest);
@@ -258,12 +240,14 @@ class ConsentRequestCreationServiceTest {
     ));
 
     // When
-    var result = service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
     assertThat(result).hasSize(3)
-        .allSatisfy(dto -> assertThat(dto.dataProducerUid()).isEqualTo(UID1));
+        .allSatisfy(dto -> {
+          assertThat(dto.dataProducerUid()).isEqualTo(UID1);
+          assertThat(dto.change()).isEqualTo(CREATED);
+        });
 
     assertThat(persistedConsentRequests()).hasSize(3);
     assertThat(persistedConsentRequests())
@@ -280,7 +264,7 @@ class ConsentRequestCreationServiceTest {
   }
 
   @Test
-  void givenExistingBurConsentRequest_whenCreateConsentRequests_thenOnlyMissingBurIsCreated() {
+  void givenExistingBurConsentRequest_whenOpenConsentRequests_thenOnlyMissingBurIsCreated() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
     givenAuthorizedProducer(dataRequest);
@@ -290,16 +274,17 @@ class ConsentRequestCreationServiceTest {
     ));
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequest.getId(), UID1))
         .thenReturn(List.of(
-            ConsentRequestEntity.builder().dataProducerUid(UID1).build(),
-            ConsentRequestEntity.builder().dataProducerUid(UID1).dataProducerBur(BUR1).build()
+            ConsentRequestEntity.builder().dataProducerUid(UID1).stateCode(OPENED).build(),
+            ConsentRequestEntity.builder().dataProducerUid(UID1).dataProducerBur(BUR1).stateCode(OPENED).build()
         ));
 
     // When
-    var result = service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
-    assertThat(result).hasSize(3);
+    assertThat(result)
+        .extracting(ConsentRequestOpenedDto::dataProducerBur, ConsentRequestOpenedDto::change)
+        .containsExactly(tuple(null, EXISTING), tuple(BUR1, EXISTING), tuple(BUR2, CREATED));
     assertThat(persistedConsentRequests()).singleElement().satisfies(consentRequest -> {
       assertThat(consentRequest.getDataProducerUid()).isEqualTo(UID1);
       assertThat(consentRequest.getDataProducerBur()).isEqualTo(BUR2);
@@ -308,7 +293,7 @@ class ConsentRequestCreationServiceTest {
   }
 
   @Test
-  void givenWithdrawnUidConsentRequest_whenCreateConsentRequests_thenConsentRequestIsReopened() {
+  void givenWithdrawnUidConsentRequest_whenOpenConsentRequests_thenConsentRequestIsReopened() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.UID_BASED_PRE_VALIDATION);
     givenAuthorizedProducer(dataRequest);
@@ -316,28 +301,24 @@ class ConsentRequestCreationServiceTest {
         .id(UUID.randomUUID())
         .dataProducerUid(UID1)
         .stateCode(WITHDRAWN)
-        .requestDate(LocalDateTime.of(2025, 1, 1, 0, 0))
         .build();
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequest.getId(), UID1))
         .thenReturn(List.of(withdrawnConsentRequest));
 
     // When
-    var result = service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
-    assertThat(result).singleElement().satisfies(created -> {
-      assertThat(created.id()).isEqualTo(withdrawnConsentRequest.getId());
-      assertThat(created.isCreated()).isFalse();
+    assertThat(result).singleElement().satisfies(opened -> {
+      assertThat(opened.id()).isEqualTo(withdrawnConsentRequest.getId());
+      assertThat(opened.change()).isEqualTo(REOPENED);
     });
-    assertThat(withdrawnConsentRequest.getStateCode()).isEqualTo(OPENED);
-    assertThat(withdrawnConsentRequest.getRequestDate()).isEqualTo(LocalDateTime.of(2025, 1, 1, 0, 0));
     assertThat(persistedConsentRequests()).isEmpty();
-    verify(auditingService).logConsentRequestStateChange(withdrawnConsentRequest);
+    verify(consentRequestStateService).reopenWithdrawnConsentRequest(withdrawnConsentRequest, Actor.PRODUCER);
   }
 
   @Test
-  void givenWithdrawnBurConsentRequest_whenCreateConsentRequests_thenOnlyWithdrawnConsentRequestIsReopened() {
+  void givenWithdrawnBurConsentRequest_whenOpenConsentRequests_thenOnlyWithdrawnConsentRequestIsReopened() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
     givenAuthorizedProducer(dataRequest);
@@ -353,23 +334,20 @@ class ConsentRequestCreationServiceTest {
         .thenReturn(List.of(uidConsentRequest, grantedBurConsentRequest, withdrawnBurConsentRequest));
 
     // When
-    var result = service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
     assertThat(result)
-        .extracting(ConsentRequestCreatedDto::dataProducerBur, ConsentRequestCreatedDto::isCreated)
-        .containsExactly(tuple(null, false), tuple(BUR1, false), tuple(BUR2, false));
-    assertThat(uidConsentRequest.getStateCode()).isEqualTo(GRANTED);
-    assertThat(grantedBurConsentRequest.getStateCode()).isEqualTo(GRANTED);
-    assertThat(withdrawnBurConsentRequest.getStateCode()).isEqualTo(OPENED);
+        .extracting(ConsentRequestOpenedDto::dataProducerBur, ConsentRequestOpenedDto::change)
+        .containsExactly(tuple(null, EXISTING), tuple(BUR1, EXISTING), tuple(BUR2, REOPENED));
     assertThat(persistedConsentRequests()).isEmpty();
-    verify(auditingService).logConsentRequestStateChange(withdrawnBurConsentRequest);
+    verify(consentRequestStateService).reopenWithdrawnConsentRequest(withdrawnBurConsentRequest, Actor.PRODUCER);
+    verify(consentRequestStateService, never()).reopenWithdrawnConsentRequest(grantedBurConsentRequest, Actor.PRODUCER);
     verify(consentRequestSyncService).syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), UID1);
   }
 
   @Test
-  void givenWithdrawnUidAndBurConsentRequests_whenCreateConsentRequests_thenOnlyBurConsentRequestsAreReopenedDirectly() {
+  void givenWithdrawnUidAndBurConsentRequests_whenOpenConsentRequests_thenOnlyBurConsentRequestsAreReopenedDirectly() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
     givenAuthorizedProducer(dataRequest);
@@ -381,29 +359,157 @@ class ConsentRequestCreationServiceTest {
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequest.getId(), UID1))
         .thenReturn(List.of(uidConsentRequest, burConsentRequest));
 
+    // The sync derives OPENED from the reopened BUR consent request and reports that the UID consent request was WITHDRAWN before
+    when(consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), UID1))
+        .thenReturn(Optional.of(WITHDRAWN));
+
     // When
-    service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
-    // The UID consent request is left to the (mocked) sync, which derives its state from the BUR consent requests
-    assertThat(uidConsentRequest.getStateCode()).isEqualTo(WITHDRAWN);
-    assertThat(burConsentRequest.getStateCode()).isEqualTo(OPENED);
-    verify(auditingService).logConsentRequestStateChange(burConsentRequest);
-    verify(auditingService, never()).logConsentRequestStateChange(uidConsentRequest);
+    // Once BUR consent requests exist, the UID consent request is never reopened directly: the sync reopens it, and the response still
+    // reports it as REOPENED
+    verify(consentRequestStateService).reopenWithdrawnConsentRequest(burConsentRequest, Actor.PRODUCER);
+    verify(consentRequestStateService, never()).reopenWithdrawnConsentRequest(uidConsentRequest, Actor.PRODUCER);
+    assertThat(result)
+        .extracting(ConsentRequestOpenedDto::dataProducerBur, ConsentRequestOpenedDto::change)
+        .containsExactly(tuple(null, REOPENED), tuple(BUR1, REOPENED));
+  }
+
+  @Test
+  void givenSyncChangesUidStateNotFromWithdrawn_whenOpenConsentRequests_thenUidConsentRequestIsReportedExisting() {
+    // Given
+    var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
+    givenAuthorizedProducer(dataRequest);
+    when(userApi.getAuthorizedBurs(UID1)).thenReturn(List.of(
+        BurDto.builder().uid(UID1).bur(BUR1).relationSince(RELATION_SINCE_1).build()
+    ));
+    // A plain, granted UID consent request gets its first BUR consent request
+    var uidConsentRequest = ConsentRequestEntity.builder().dataProducerUid(UID1).stateCode(GRANTED).build();
+    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequest.getId(), UID1))
+        .thenReturn(List.of(uidConsentRequest));
+    // From now on the BUR decides: the sync moves the UID consent request from GRANTED to OPENED
+    when(consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), UID1))
+        .thenReturn(Optional.of(GRANTED));
+
+    // When
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
+
+    // Then
+    // The change only tells how a consent request was opened; a granted one was open already, so it is not reported as reopened
+    assertThat(result)
+        .extracting(ConsentRequestOpenedDto::dataProducerBur, ConsentRequestOpenedDto::change)
+        .containsExactly(tuple(null, EXISTING), tuple(BUR1, CREATED));
+  }
+
+  @Test
+  void givenConsumerWithBurs_whenOpenConsentRequests_thenUidFirstAndBursInGivenOrderWithAgisRelation() {
+    // Given
+    var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
+    givenConsumerOwnsDataRequest(dataRequest);
+    // AGIS lists the BURs in a different order than the consumer
+    when(userApi.getAuthorizedBurs(UID1)).thenReturn(List.of(
+        BurDto.builder().uid(UID1).bur(BUR1).relationSince(RELATION_SINCE_1).build(),
+        BurDto.builder().uid(UID1).bur(BUR2).relationSince(RELATION_SINCE_2).build()
+    ));
+
+    // When
+    var result = service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of(BUR2, BUR1, BUR2));
+
+    // Then
+    // The parent UID consent request comes first, then each BUR once, in the order the consumer provided them
+    assertThat(result)
+        .extracting(ConsentRequestOpenedDto::dataProducerBur, ConsentRequestOpenedDto::change)
+        .containsExactly(tuple(null, CREATED), tuple(BUR2, CREATED), tuple(BUR1, CREATED));
+    // The relation start comes from AGIS, so the consent request ends when the farm changes its owner
+    assertThat(persistedConsentRequests())
+        .extracting(ConsentRequestEntity::getDataProducerBur, ConsentRequestEntity::getUidBurRelationSince)
+        .containsExactly(tuple(null, null), tuple(BUR2, RELATION_SINCE_2), tuple(BUR1, RELATION_SINCE_1));
     verify(consentRequestSyncService).syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), UID1);
   }
 
   @Test
-  void givenNoBursForUid_whenCreateConsentRequests_thenOnlyUidConsentRequestIsCreated() {
+  void givenConsumerWithoutBursAndPlainWithdrawnUid_whenOpenConsentRequests_thenUidIsReopenedDirectly() {
+    // Given
+    var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
+    givenConsumerOwnsDataRequest(dataRequest);
+    var uidConsentRequest = ConsentRequestEntity.builder().id(UUID.randomUUID()).dataProducerUid(UID1).stateCode(WITHDRAWN).build();
+    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequest.getId(), UID1))
+        .thenReturn(List.of(uidConsentRequest));
+
+    // When
+    var result = service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of());
+
+    // Then
+    // Without BUR consent requests the UID consent request has its own state, so it is reopened directly and there is nothing to sync
+    assertThat(result).singleElement().extracting(ConsentRequestOpenedDto::change).isEqualTo(REOPENED);
+    verify(consentRequestStateService).reopenWithdrawnConsentRequest(uidConsentRequest, Actor.CONSUMER);
+    verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), anyString());
+    verify(userApi, never()).getAuthorizedBurs(anyString());
+  }
+
+  @Test
+  void givenConsumerWithoutBursButExistingBurConsentRequest_whenOpenConsentRequests_thenWithdrawnUidIsNotReopenedDirectly() {
+    // Given
+    var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
+    givenConsumerOwnsDataRequest(dataRequest);
+    // The consumer withdrew the only farm, which rolled the UID consent request up to WITHDRAWN
+    var uidConsentRequest = ConsentRequestEntity.builder().dataProducerUid(UID1).stateCode(WITHDRAWN).build();
+    var burConsentRequest = ConsentRequestEntity.builder().dataProducerUid(UID1).dataProducerBur(BUR1).stateCode(WITHDRAWN).build();
+    when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequest.getId(), UID1))
+        .thenReturn(List.of(uidConsentRequest, burConsentRequest));
+
+    // When
+    var result = service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of());
+
+    // Then
+    // Once a BUR consent request exists, its state decides the UID consent request forever; to reopen, the consumer must reopen a BUR
+    assertThat(result).singleElement().extracting(ConsentRequestOpenedDto::change).isEqualTo(EXISTING);
+    verify(consentRequestStateService, never()).reopenWithdrawnConsentRequest(any(), any());
+    verify(consentRequestSyncService).syncUidConsentRequestStateWithBurConsentRequests(dataRequest.getId(), UID1);
+  }
+
+  @Test
+  void givenConsumerWithBursOnDataRequestWithoutBurProducts_whenOpenConsentRequests_thenThrowWithoutAgisLookup() {
+    // Given
+    var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.UID_BASED_PRE_VALIDATION);
+    givenConsumerOwnsDataRequest(dataRequest);
+
+    // When & Then
+    // BUR consent requests only make sense if at least one data product is delivered per farm
+    assertThatThrownBy(() -> service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of(BUR1)))
+        .isInstanceOf(IllegalArgumentException.class);
+    verify(userApi, never()).getAuthorizedBurs(anyString());
+    verify(consentRequestRepository, never()).persist(any(ConsentRequestEntity.class));
+  }
+
+  @Test
+  void givenConsumerWithBurNotBelongingToUid_whenOpenConsentRequests_thenThrowAndNothingIsPersisted() {
+    // Given
+    var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION);
+    givenConsumerOwnsDataRequest(dataRequest);
+    when(userApi.getAuthorizedBurs(UID1)).thenReturn(List.of(
+        BurDto.builder().uid(UID1).bur(BUR1).relationSince(RELATION_SINCE_1).build()
+    ));
+
+    // When & Then
+    // A consumer may only ask for farms that belong to the data producer according to AGIS
+    assertThatThrownBy(() -> service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of(BUR1, BUR2)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining(BUR2)
+        .hasMessageNotContaining(BUR1);
+    verify(consentRequestRepository, never()).persist(any(ConsentRequestEntity.class));
+  }
+
+  @Test
+  void givenNoBursForUid_whenOpenConsentRequests_thenOnlyUidConsentRequestIsCreated() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_POST_VALIDATION);
     givenAuthorizedProducer(dataRequest);
     when(userApi.getAuthorizedBurs(UID1)).thenReturn(List.of());
 
     // When
-    service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
     assertThat(persistedConsentRequests()).singleElement()
@@ -411,14 +517,13 @@ class ConsentRequestCreationServiceTest {
   }
 
   @Test
-  void givenDataRequestNotRequiringConsent_whenCreateConsentRequests_thenUidConsentRequestIsLegallyPermitted() {
+  void givenDataRequestNotRequiringConsent_whenOpenConsentRequests_thenUidConsentRequestIsLegallyPermitted() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.UID_BASED_PRE_VALIDATION, false);
     givenAuthorizedProducer(dataRequest);
 
     // When
-    service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
     assertThat(persistedConsentRequests()).singleElement().satisfies(consentRequest -> {
@@ -431,7 +536,7 @@ class ConsentRequestCreationServiceTest {
   }
 
   @Test
-  void givenBurDataRequestNotRequiringConsent_whenCreateConsentRequests_thenAllConsentRequestsAreLegallyPermitted() {
+  void givenBurDataRequestNotRequiringConsent_whenOpenConsentRequests_thenAllConsentRequestsAreLegallyPermitted() {
     // Given
     var dataRequest = activeDataRequestWithProduct(FlowCodeEnum.BUR_BASED_PRE_VALIDATION, false);
     givenAuthorizedProducer(dataRequest);
@@ -441,8 +546,7 @@ class ConsentRequestCreationServiceTest {
     ));
 
     // When
-    var result = service.createConsentRequests(
-        List.of(CreateConsentRequestDto.builder().dataRequestId(dataRequest.getId()).uid(UID1).build()));
+    var result = service.openConsentRequestsAsCurrentProducer(dataRequest.getId(), List.of(UID1));
 
     // Then
     assertThat(result).hasSize(3);
@@ -476,6 +580,11 @@ class ConsentRequestCreationServiceTest {
   private void givenAuthorizedProducer(DataRequestEntity dataRequest) {
     when(userApi.getAuthorizedUids(any(), any())).thenReturn(List.of(UidDto.builder().uid(UID1).build()));
     when(dataRequestRepository.findByIdOptional(dataRequest.getId())).thenReturn(Optional.of(dataRequest));
+  }
+
+  private void givenConsumerOwnsDataRequest(DataRequestEntity dataRequest) {
+    when(agridataSecurityIdentity.getUidOrElseThrow()).thenReturn(CONSUMER_UID);
+    when(dataRequestRepository.findByIdAndDataConsumerUid(dataRequest.getId(), CONSUMER_UID)).thenReturn(Optional.of(dataRequest));
   }
 
   private List<ConsentRequestEntity> persistedConsentRequests() {

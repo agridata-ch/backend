@@ -1,6 +1,8 @@
 package ch.agridata.agreement.service;
 
+import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.WITHDRAWN;
 import static ch.agridata.agreement.persistence.DataRequestEntity.DataRequestStateEnum.TO_BE_SIGNED_BY_CONSUMER;
+import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECISION_REVERTED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECLINED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_GRANTED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_REOPENED;
@@ -46,7 +48,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * Manages auditing concerns for requests. It records actions to ensure traceability.
  *
- * @CommentLastReviewed 2026-06-01
+ * @CommentLastReviewed 2026-12-07
  */
 
 @ApplicationScoped
@@ -55,13 +57,19 @@ public class AuditingService {
 
   private final AuditingApi api;
 
-  public void logConsentRequestStateChange(ConsentRequestEntity consentRequest) {
+  /**
+   * Logs the state change of a consent request. A change to OPENED is a reopening if the consent request was withdrawn, otherwise a revert
+   * of the data producer's decision.
+   */
+  public void logConsentRequestStateChange(ConsentRequestEntity consentRequest, ConsentRequestEntity.StateEnum previousState) {
     var id = consentRequest.getId();
     var newState = consentRequest.getStateCode();
     switch (newState) {
       case GRANTED -> api.logUserAction(CONSENT_REQUEST_GRANTED, CONSENT_REQUEST, id);
       case DECLINED -> api.logUserAction(CONSENT_REQUEST_DECLINED, CONSENT_REQUEST, id);
-      case OPENED -> api.logUserAction(CONSENT_REQUEST_REOPENED, CONSENT_REQUEST, id);
+      case OPENED -> api.logUserAction(
+          previousState == WITHDRAWN ? CONSENT_REQUEST_REOPENED : CONSENT_REQUEST_DECISION_REVERTED, CONSENT_REQUEST, id
+      );
       case WITHDRAWN -> api.logUserAction(CONSENT_REQUEST_WITHDRAWN, CONSENT_REQUEST, id);
     }
   }

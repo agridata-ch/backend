@@ -10,12 +10,9 @@ import static ch.agridata.common.utils.AuthenticationUtil.PRODUCER_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.SUPPORT_ROLE;
 
 import ch.agridata.agreement.dto.ConsentRequestCleanupResultDto;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
 import ch.agridata.agreement.dto.ConsentRequestProducerViewDto;
 import ch.agridata.agreement.dto.ConsentRequestStateEnum;
-import ch.agridata.agreement.dto.CreateConsentRequestDto;
 import ch.agridata.agreement.service.ConsentRequestCleanupRunner;
-import ch.agridata.agreement.service.ConsentRequestCreationService;
 import ch.agridata.agreement.service.ConsentRequestQueryService;
 import ch.agridata.agreement.service.ConsentRequestStateService;
 import ch.agridata.common.openapi.ApiSubset;
@@ -25,7 +22,6 @@ import ch.agridata.common.validation.UidValidation;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.ForbiddenException;
@@ -45,13 +41,11 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
-import org.jboss.resteasy.reactive.ResponseStatus;
-import org.jboss.resteasy.reactive.RestResponse;
 
 /**
  * Manages endpoints related to consent requests. It handles producer and consumer interactions with the consent lifecycle.
  *
- * @CommentLastReviewed 2026-09-07
+ * @CommentLastReviewed 2026-12-09
  */
 
 @Path(PATH)
@@ -68,7 +62,6 @@ public class ConsentRequestController {
 
   public static final String PATH = "/api/agreement/v1/consent-requests";
   private final ConsentRequestQueryService consentRequestQueryService;
-  private final ConsentRequestCreationService consentRequestCreationService;
   private final ConsentRequestStateService consentRequestStateService;
   private final ConsentRequestCleanupRunner consentRequestCleanupRunner;
   private final ActingRoleHolder actingRoleHolder;
@@ -133,9 +126,10 @@ public class ConsentRequestController {
   @ApiSubset({MOBILE_APP, WEB_APP, DATA_CONSUMER})
   @Operation(
       operationId = "updateConsentRequestStatus",
-      description = "Updates the status of a specific consent request. Withdrawing is only accessible to the "
-          + "data consumer owning the related data request, all other status changes only to the data producer "
-          + "assigned to the consent request."
+      description = "Updates the status of a specific consent request. "
+          + "Withdrawing is only accessible to the data consumer owning the related data request given an valid data request, "
+          + "all other status changes only to the data producer assigned to the consent request. "
+          + "UID consent requests with BUR consent requests cannot be changed directly, as it takes its state from them"
   )
   @Produces(MediaType.APPLICATION_JSON)
   @Consumes(MediaType.APPLICATION_JSON)
@@ -152,21 +146,6 @@ public class ConsentRequestController {
       case CONSUMER -> consentRequestStateService.updateConsentRequestStateAsCurrentDataConsumer(id, newStatus);
       default -> throw new ForbiddenException();
     }
-  }
-
-  @POST
-  @ApiSubset({WEB_APP})
-  @Operation(
-      operationId = "createConsentRequests",
-      description = "Creates consent requests for given uids, provided the user actually has access to those uids."
-  )
-  @Produces(MediaType.APPLICATION_JSON)
-  @RolesAllowed({PRODUCER_ROLE})
-  @ResponseStatus(RestResponse.StatusCode.CREATED)
-  public List<ConsentRequestCreatedDto> createConsentRequests(
-      @NotNull @RequestBody List<@Valid @NotNull CreateConsentRequestDto> createConsentRequestDtos
-  ) {
-    return consentRequestCreationService.createConsentRequests(createConsentRequestDtos);
   }
 
   @POST

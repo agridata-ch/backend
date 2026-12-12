@@ -23,15 +23,15 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
-import ch.agridata.agreement.controller.ConsentRequestController;
 import ch.agridata.agreement.controller.ContractRevisionController;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
+import ch.agridata.agreement.controller.DataRequestController;
+import ch.agridata.agreement.dto.ConsentRequestOpenedDto;
 import ch.agridata.agreement.dto.ContractRevisionDto;
-import ch.agridata.agreement.dto.CreateConsentRequestDto;
 import ch.agridata.agreement.dto.DataRequestDescriptionDto;
 import ch.agridata.agreement.dto.DataRequestDto;
 import ch.agridata.agreement.dto.DataRequestStateEnum;
 import ch.agridata.agreement.dto.DataRequestUpdateDto;
+import ch.agridata.agreement.dto.OpenConsentRequestsForUidsDto;
 import ch.agridata.agreement.dto.SealAttemptStateEnum;
 import ch.agridata.agreement.dto.SignatureSlotCodeEnum;
 import ch.agridata.agreement.dto.SignatureTypeEnum;
@@ -283,18 +283,17 @@ class DataRequestProcessTest {
         .body("stateCode", equalTo(DataRequestStateEnum.ACTIVE.name()));
 
     // Step 24: As producer use consent request creation link
-    var createDtos = PRODUCER_B.getCompanyUids().stream()
-        .map(uid -> CreateConsentRequestDto.builder().dataRequestId(UUID.fromString(dataRequestId)).uid(uid.name())
-            .build())
-        .toList();
-    List<ConsentRequestCreatedDto> createdConsentRequests = requestAs(PRODUCER_B)
-        .body(mapper.writeValueAsString(createDtos))
+    var openDto = OpenConsentRequestsForUidsDto.builder()
+        .uids(PRODUCER_B.getCompanyUids().stream().map(Uid::name).toList())
+        .build();
+    List<ConsentRequestOpenedDto> openedConsentRequests = requestAs(PRODUCER_B)
+        .body(mapper.writeValueAsString(openDto))
         .contentType(JSON)
-        .when().post(ConsentRequestController.PATH)
-        .then().statusCode(201)
+        .when().put(DataRequestController.PATH_V1 + "/" + dataRequestId + "/consent-requests/open")
+        .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
-    assertThat(createdConsentRequests).hasSize(2).extracting(ConsentRequestCreatedDto::dataProducerUid)
+    assertThat(openedConsentRequests).hasSize(2).extracting(ConsentRequestOpenedDto::dataProducerUid)
         .containsExactlyInAnyOrderElementsOf(PRODUCER_B.getCompanyUids().stream().map(Uid::name).toList());
 
     // Verify the last 11 audit log entries

@@ -38,7 +38,7 @@ class ConsentRequestLegallyPermittedServiceTest {
   private static final String BUR = "BUR1";
 
   @Mock
-  private ConsentRequestCreationService consentRequestCreationService;
+  private ConsentRequestOpeningService consentRequestOpeningService;
   @Mock
   private AgisApi agisApi;
   @Mock
@@ -50,7 +50,7 @@ class ConsentRequestLegallyPermittedServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new ConsentRequestLegallyPermittedService(consentRequestCreationService, agisApi, userApi, backgroundTaskRunner, true, 10);
+    service = new ConsentRequestLegallyPermittedService(consentRequestOpeningService, agisApi, userApi, backgroundTaskRunner, true, 10);
     lenient().doAnswer(invocation -> {
       invocation.getArgument(2, Executor.class).execute(invocation.getArgument(1, Runnable.class));
       return null;
@@ -64,7 +64,7 @@ class ConsentRequestLegallyPermittedServiceTest {
 
     verify(backgroundTaskRunner).runAsyncAs(
         eq(SystemActorEnum.LEGALLY_PERMITTED_CONSENT.getUserId()), any(Runnable.class), eq(executorOf(service)));
-    verify(consentRequestCreationService).createLegallyPermittedConsentRequestIfMissing(DATA_REQUEST_ID, UID, null, null);
+    verify(consentRequestOpeningService).createLegallyPermittedConsentRequestIfMissing(DATA_REQUEST_ID, UID, null, null);
   }
 
   @Test
@@ -78,7 +78,7 @@ class ConsentRequestLegallyPermittedServiceTest {
 
     invoke("createForBur", DATA_REQUEST_ID, BUR);
 
-    verify(consentRequestCreationService).createLegallyPermittedConsentRequestIfMissing(DATA_REQUEST_ID, UID, BUR, relationSince);
+    verify(consentRequestOpeningService).createLegallyPermittedConsentRequestIfMissing(DATA_REQUEST_ID, UID, BUR, relationSince);
   }
 
   @Test
@@ -87,7 +87,7 @@ class ConsentRequestLegallyPermittedServiceTest {
 
     invoke("createForBur", DATA_REQUEST_ID, BUR);
 
-    verify(consentRequestCreationService, never()).createLegallyPermittedConsentRequestIfMissing(any(), any(), any(), any());
+    verify(consentRequestOpeningService, never()).createLegallyPermittedConsentRequestIfMissing(any(), any(), any(), any());
   }
 
   @Test
@@ -116,7 +116,7 @@ class ConsentRequestLegallyPermittedServiceTest {
   @Test
   void givenDisabled_whenEnqueue_thenNothingIsSubmitted() throws Exception {
     var disabledService = new ConsentRequestLegallyPermittedService(
-        consentRequestCreationService, agisApi, userApi, backgroundTaskRunner, false, 10);
+        consentRequestOpeningService, agisApi, userApi, backgroundTaskRunner, false, 10);
     var field = ConsentRequestLegallyPermittedService.class.getDeclaredField("executor");
     field.setAccessible(true);
     var executor = (ThreadPoolExecutor) field.get(disabledService);
@@ -135,10 +135,10 @@ class ConsentRequestLegallyPermittedServiceTest {
     }).when(backgroundTaskRunner).runAsyncAs(any(), any(Runnable.class), any(Executor.class));
 
     service.enqueueUidBased(DATA_REQUEST_ID, UID);
-    verify(consentRequestCreationService, never()).createLegallyPermittedConsentRequestIfMissing(any(), any(), any(), any());
+    verify(consentRequestOpeningService, never()).createLegallyPermittedConsentRequestIfMissing(any(), any(), any(), any());
 
     service.enqueueUidBased(DATA_REQUEST_ID, UID);
-    verify(consentRequestCreationService).createLegallyPermittedConsentRequestIfMissing(DATA_REQUEST_ID, UID, null, null);
+    verify(consentRequestOpeningService).createLegallyPermittedConsentRequestIfMissing(DATA_REQUEST_ID, UID, null, null);
   }
 
   private static Executor executorOf(ConsentRequestLegallyPermittedService target) {
