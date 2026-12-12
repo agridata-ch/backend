@@ -1,3 +1,9 @@
+## [1.25.0-rc.4](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.3...v1.25.0-rc.4) (2026-12-12)
+
+### Features
+
+* **cicd:** security hardening ([9efab2e](https://github.com/agridata-ch/backend/commit/9efab2ec837d209e6b776ebe0319639a24bd8d2a))
+
 ## [1.25.0-rc.3](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.2...v1.25.0-rc.3) (2026-12-10)
 
 ### Features
