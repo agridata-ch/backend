@@ -94,6 +94,7 @@ jobs:
     needs: build-push-image
     with:
       account-id: 108782064107 # develop
+      environment: develop
       image: ${{needs.build-push-image.outputs.image}}
       cluster: agridata-ecs-cluster
     secrets: inherit

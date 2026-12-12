@@ -29,6 +29,7 @@ jobs:
           "integration": "863518438092",
           "production": "183295418748"
         }')[github.event.inputs.environment] }}
+      environment: ${{ github.event.inputs.environment }}
       image: 183295418748.dkr.ecr.eu-central-2.amazonaws.com/backend:${{ github.event.inputs.image-tag }}
       cluster: agridata-ecs-cluster
     secrets: inherit
