@@ -5,6 +5,9 @@ import static integration.testutils.TestUserEnum.CONSUMER_BLV_1;
 import static integration.testutils.TestUserEnum.PRODUCER_A;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
 import ch.agridata.agreement.controller.ConsentRequestAggregationController;
 import ch.agridata.agreement.controller.ConsentRequestController;
@@ -13,6 +16,7 @@ import ch.agridata.agreement.dto.ConsentRequestAggregationStateEnum;
 import ch.agridata.agreement.dto.ConsentRequestAggregationSummaryDto;
 import ch.agridata.agreement.dto.ConsentRequestProducerViewV2Dto;
 import ch.agridata.agreement.dto.ConsentRequestStateEnum;
+import ch.agridata.agreement.persistence.DataRequestEntity;
 import integration.testutils.AuthTestUtils;
 import integration.testutils.TestDataIdentifiers;
 import integration.testutils.TestUserEnum;
@@ -29,6 +33,8 @@ import lombok.RequiredArgsConstructor;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 @QuarkusTest
 @RequiredArgsConstructor
@@ -65,7 +71,7 @@ class ConsentRequestAggregationTest {
     AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
         .then().statusCode(200)
-        .body("size()", equalTo(10))
+        .body("size()", equalTo(9))
         .extract().as(new TypeRef<>() {
         });
   }
@@ -258,7 +264,7 @@ class ConsentRequestAggregationTest {
         });
 
     assertThat(aggregations)
-        .hasSize(9)
+        .hasSize(8)
         .extracting(ConsentRequestAggregationSummaryDto::id)
         .doesNotContain(TestDataIdentifiers.DataRequest.UG75.uuid());
   }
@@ -270,6 +276,35 @@ class ConsentRequestAggregationTest {
     AuthTestUtils.requestAs(PRODUCER_A)
         .when().get(
             ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.UG75.uuid()
+                + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
+        )
+        .then().statusCode(404);
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = DataRequestEntity.DataRequestStateEnum.class, names = {"ACTIVE", "PAUSED", "TERMINATION_PENDING"})
+  void givenDataRequestInVisibleState_whenGetConsentRequestAggregations_thenAggregationShown(DataRequestEntity.DataRequestStateEnum state) {
+    setDataRequestState(TestDataIdentifiers.DataRequest.EN31.uuid(), state);
+
+    AuthTestUtils.requestAs(PRODUCER_A)
+        .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
+        .then().statusCode(200)
+        .body("id", hasItem(TestDataIdentifiers.DataRequest.EN31.uuid().toString()));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = DataRequestEntity.DataRequestStateEnum.class, names = {"ACTIVE", "PAUSED", "TERMINATION_PENDING"}, mode = EXCLUDE)
+  void givenDataRequestInHiddenState_whenGetConsentRequestAggregations_thenAggregationHidden(DataRequestEntity.DataRequestStateEnum state) {
+    setDataRequestState(TestDataIdentifiers.DataRequest.EN31.uuid(), state);
+
+    AuthTestUtils.requestAs(PRODUCER_A)
+        .when().get(ConsentRequestAggregationController.PATH + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001)
+        .then().statusCode(200)
+        .body("id", not(hasItem(TestDataIdentifiers.DataRequest.EN31.uuid().toString())));
+
+    AuthTestUtils.requestAs(PRODUCER_A)
+        .when().get(
+            ConsentRequestAggregationController.PATH + "/" + TestDataIdentifiers.DataRequest.EN31.uuid()
                 + "?dataProducerUid=" + TestDataIdentifiers.Uid.CHE101000001
         )
         .then().statusCode(404);
@@ -378,6 +413,14 @@ class ConsentRequestAggregationTest {
           .executeUpdate();
     });
     return dataRequestId;
+  }
+
+  private void setDataRequestState(UUID dataRequestId, DataRequestEntity.DataRequestStateEnum state) {
+    QuarkusTransaction.requiringNew().run(() -> entityManager
+        .createNativeQuery("UPDATE data_request SET state_code = :state WHERE id = :id")
+        .setParameter("state", state.name())
+        .setParameter("id", dataRequestId)
+        .executeUpdate());
   }
 
   private static ConsentRequestProducerViewV2Dto findConsentRequest(List<ConsentRequestProducerViewV2Dto> consentRequests, UUID id) {
