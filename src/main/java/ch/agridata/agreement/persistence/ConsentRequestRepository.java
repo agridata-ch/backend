@@ -23,7 +23,8 @@ import lombok.RequiredArgsConstructor;
  *
  * <p>Naming of query methods: "Active" means the consent request's UID-BUR relation still exists ({@code uidBurRelationUntil} is null).
  * "NotWithdrawn" additionally excludes consent requests withdrawn by the consumer; use these variants for producer-facing queries, since
- * withdrawn consent requests are hidden from producers.
+ * withdrawn consent requests are hidden from producers. These variants also hide consent requests whose data request is not ACTIVE,
+ * PAUSED or TERMINATION_PENDING.
  *
  * @CommentLastReviewed 2026-10-05
  */
@@ -31,6 +32,12 @@ import lombok.RequiredArgsConstructor;
 @ApplicationScoped
 @RequiredArgsConstructor
 public class ConsentRequestRepository extends BaseSearchRepository<ConsentRequestEntity, UUID> {
+  private static final Set<DataRequestEntity.DataRequestStateEnum> PRODUCER_VISIBLE_DATA_REQUEST_STATES = Set.of(
+      DataRequestEntity.DataRequestStateEnum.ACTIVE,
+      DataRequestEntity.DataRequestStateEnum.PAUSED,
+      DataRequestEntity.DataRequestStateEnum.TERMINATION_PENDING
+  );
+
   private final EntityManager entityManager;
 
   //region "UID and BUR" based queries
@@ -42,20 +49,24 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
                 + "WHERE cr.dataProducerUid IN :uids "
                 + "AND cr.uidBurRelationUntil IS NULL "
                 + "AND cr.stateCode <> :withdrawn "
+                + "AND dr.stateCode IN :dataRequestStates "
                 + "ORDER BY cr.id", ConsentRequestEntity.class
         )
         .setParameter("uids", dataProducerUids)
         .setParameter("withdrawn", WITHDRAWN)
+        .setParameter("dataRequestStates", PRODUCER_VISIBLE_DATA_REQUEST_STATES)
         .getResultList();
   }
 
   public Optional<ConsentRequestEntity> findActiveNotWithdrawnByIdAndDataProducerUids(UUID id, List<String> dataProducerUids) {
     return find(
-        "id = :id and dataProducerUid IN :dataProducerUids and uidBurRelationUntil is null and stateCode <> :withdrawn",
+        "id = :id and dataProducerUid IN :dataProducerUids and uidBurRelationUntil is null and stateCode <> :withdrawn "
+            + "and dataRequest.stateCode IN :dataRequestStates",
         Map.of(
             "id", id,
             "dataProducerUids", dataProducerUids,
-            "withdrawn", WITHDRAWN
+            "withdrawn", WITHDRAWN,
+            "dataRequestStates", PRODUCER_VISIBLE_DATA_REQUEST_STATES
         )
     ).firstResultOptional();
   }
@@ -97,11 +108,12 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
   ) {
     return find(
         "dataRequest.id = :dataRequestId and dataProducerUid IN :dataProducerUids and uidBurRelationUntil is null "
-            + "and stateCode <> :withdrawn",
+            + "and stateCode <> :withdrawn and dataRequest.stateCode IN :dataRequestStates",
         Map.of(
             "dataRequestId", dataRequestId,
             "dataProducerUids", dataProducerUids,
-            "withdrawn", WITHDRAWN
+            "withdrawn", WITHDRAWN,
+            "dataRequestStates", PRODUCER_VISIBLE_DATA_REQUEST_STATES
         )
     ).list();
   }
@@ -111,7 +123,12 @@ public class ConsentRequestRepository extends BaseSearchRepository<ConsentReques
   //region "Only UID" based queries
 
   public List<ConsentRequestEntity> findUidBasedNotWithdrawnByDataProducerUids(List<String> dataProducerUids) {
-    return find("dataProducerUid IN ?1 and dataProducerBur is null and stateCode <> ?2", dataProducerUids, WITHDRAWN).list();
+    return find(
+        "dataProducerUid IN ?1 and dataProducerBur is null and stateCode <> ?2 and dataRequest.stateCode IN ?3",
+        dataProducerUids,
+        WITHDRAWN,
+        PRODUCER_VISIBLE_DATA_REQUEST_STATES
+    ).list();
   }
 
   /**
