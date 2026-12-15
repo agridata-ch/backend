@@ -1,3 +1,9 @@
+## [1.25.0-rc.5](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.4...v1.25.0-rc.5) (2026-12-15)
+
+### Features
+
+* **consent-request:** allow reopening of consent-request ([59a0f0d](https://github.com/agridata-ch/backend/commit/59a0f0d2693362bb654d581c82fde7fa7e5e0620)), closes [DIGIB2-1918](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1918)
+
 ## [1.25.0-rc.4](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.3...v1.25.0-rc.4) (2026-12-12)
 
 ### Features
