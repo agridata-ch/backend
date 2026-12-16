@@ -269,6 +269,7 @@ DELETE FROM agb_revision; -- TRUNCATE would fail due to references
     ('00000000-300b-5b72-9a16-a919834e8d60', false, NOW(), NOW(), '00000000-e792-4855-bcd9-e3559cea3d18', '5aa2ee15-4f66-46ed-aaf2-55e6db55f960'),
     ('00000000-2c2a-5cf8-9765-5eae68ee7bd9', false, NOW(), NOW(), '00000000-e792-4855-bcd9-e3559cea3d18', '7e4b1b3e-bcfb-4d94-923d-1277828de70b'),
     ('00000000-1991-516a-8e42-1a93d4fcbc2a', false, NOW(), NOW(), '00000000-e792-4855-bcd9-e3559cea3d18', 'c6f18e45-95f8-47b3-9b11-9cbae351a9b2'),
+    ('00000000-e9ca-5aa9-b837-eedc037a15a9', false, NOW(), NOW(), '00000000-e792-4855-bcd9-e3559cea3d18', '2f28d2ec-8797-46fd-8149-9c70ac5f2ebe'),
     -- ZH22
     ('00000000-b216-586f-89c4-b1f09e4634d8', false, NOW(), NOW(), '00000000-c35c-5a02-b578-18b5d8519019', '298b653c-b326-40d3-a3d1-97e2e9d9ca22'),
     ('00000000-bc92-5430-8b08-a6bf386069b0', false, NOW(), NOW(), '00000000-c35c-5a02-b578-18b5d8519019', '593913ac-0294-431b-adf3-5227ff8fddff'),

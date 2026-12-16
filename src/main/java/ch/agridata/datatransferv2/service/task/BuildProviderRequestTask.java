@@ -1,6 +1,7 @@
 package ch.agridata.datatransferv2.service.task;
 
 import ch.agridata.datatransferv2.service.AgridataContext;
+import ch.agridata.datatransferv2.service.utils.RestClientTemplateParser;
 import ch.agridata.product.api.DataProviderRestClient;
 import ch.agridata.product.api.DataProviderRestClientProviderApi;
 import ch.agridata.product.dto.RestClientIdentifier;
@@ -15,7 +16,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -23,14 +23,12 @@ import lombok.extern.slf4j.Slf4j;
  * Builds and prepares requests to data provider APIs. Replaces template placeholders
  * with request parameters and constructs the appropriate REST client invocation.
  *
- * @CommentLastReviewed 2026-02-04
+ * @CommentLastReviewed 2026-12-16
  */
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class BuildProviderRequestTask implements UnaryOperator<AgridataContext> {
-
-  private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{\\s*([a-zA-Z0-9_\\-.]+)\\s*}}");
 
   private final DataProviderRestClientProviderApi dataProviderRestClientProviderApi;
 
@@ -79,7 +77,7 @@ public class BuildProviderRequestTask implements UnaryOperator<AgridataContext> 
       return null;
     }
 
-    Matcher m = PLACEHOLDER_PATTERN.matcher(template);
+    Matcher m = RestClientTemplateParser.PLACEHOLDER_PATTERN.matcher(template);
     StringBuilder sb = new StringBuilder();
     while (m.find()) {
       String key = m.group(1);

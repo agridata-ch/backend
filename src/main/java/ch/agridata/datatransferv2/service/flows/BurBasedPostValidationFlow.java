@@ -9,6 +9,7 @@ import ch.agridata.datatransferv2.service.task.BuildProviderRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsentForProducerBursTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsumerRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidDataRequestTask;
+import ch.agridata.datatransferv2.service.task.FilterRequestParametersTask;
 import ch.agridata.datatransferv2.service.task.ResolveConsumerUidFromResponseHeaderTask;
 import ch.agridata.datatransferv2.service.task.ResolveConsumerUidFromTokenTask;
 import ch.agridata.datatransferv2.service.task.ResolveRequestedDateTask;
@@ -40,6 +41,7 @@ public class BurBasedPostValidationFlow implements Flowable {
   private final AgridataSecurityIdentity agridataSecurityIdentity;
   private final ResolveConsumerUidFromTokenTask resolveConsumerUidFromTokenTask;
   private final EnsureValidConsumerRequestTask ensureValidConsumerRequestTask;
+  private final FilterRequestParametersTask filterRequestParametersTask;
   private final ResolveRequestedProducerBurTask resolveRequestedProducerBurTask;
   private final ResolveRequestedDateTask resolveRequestedDateTask;
   private final EnsureValidDataRequestTask ensureValidDataRequestTask;
@@ -57,6 +59,7 @@ public class BurBasedPostValidationFlow implements Flowable {
       return agridataFlow.run(initContext,
           List.of(
               ensureValidConsumerRequestTask,
+              filterRequestParametersTask,
               resolveRequestedProducerBurTask,
               resolveRequestedDateTask,
               resolveConsumerUidFromTokenTask,
@@ -69,6 +72,7 @@ public class BurBasedPostValidationFlow implements Flowable {
     return agridataFlow.run(initContext,
         List.of(
             ensureValidConsumerRequestTask,
+            filterRequestParametersTask,
             resolveRequestedProducerBurTask,
             resolveRequestedDateTask,
             buildProviderRequestTask),
