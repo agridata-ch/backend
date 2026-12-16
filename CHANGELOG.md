@@ -1,3 +1,9 @@
+## [1.25.0-rc.8](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.7...v1.25.0-rc.8) (2026-12-16)
+
+### Bug Fixes
+
+* **datatransfer:** add FilterRequestParametersTask ([9cb1bbe](https://github.com/agridata-ch/backend/commit/9cb1bbef3a19c3fc21a677dda21fd9952389d82c)), closes [DIGIB2-1970](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1970) [DIGIB2-1977](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1977)
+
 ## [1.25.0-rc.7](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.6...v1.25.0-rc.7) (2026-12-16)
 
 ### Bug Fixes
