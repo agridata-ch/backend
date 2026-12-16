@@ -9,6 +9,7 @@ import ch.agridata.datatransferv2.service.task.BuildProviderRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsentForProducerUidsTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsumerRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidDataRequestTask;
+import ch.agridata.datatransferv2.service.task.FilterRequestParametersTask;
 import ch.agridata.datatransferv2.service.task.ResolveConsumerUidFromResponseHeaderTask;
 import ch.agridata.datatransferv2.service.task.ResolveConsumerUidFromTokenTask;
 import ch.agridata.datatransferv2.service.task.ResolveProducerUidsFromResponseHeaderTask;
@@ -40,6 +41,7 @@ public class UnboundUidBasedPostValidationFlow implements Flowable {
   private final AgridataSecurityIdentity agridataSecurityIdentity;
   private final ResolveConsumerUidFromTokenTask resolveConsumerUidFromTokenTask;
   private final EnsureValidConsumerRequestTask ensureValidConsumerRequestTask;
+  private final FilterRequestParametersTask filterRequestParametersTask;
   private final ResolveRequestedDateTask resolveRequestedDateTask;
   private final EnsureValidDataRequestTask ensureValidDataRequestTask;
   private final ResolveConsumerUidFromResponseHeaderTask resolveConsumerUidFromResponseHeaderTask;
@@ -58,6 +60,7 @@ public class UnboundUidBasedPostValidationFlow implements Flowable {
       return agridataFlow.run(initContext,
           List.of(
               ensureValidConsumerRequestTask,
+              filterRequestParametersTask,
               resolveRequestedDateTask,
               resolveConsumerUidFromTokenTask,
               ensureValidDataRequestTask,
@@ -71,6 +74,7 @@ public class UnboundUidBasedPostValidationFlow implements Flowable {
     return agridataFlow.run(initContext,
         List.of(
             ensureValidConsumerRequestTask,
+            filterRequestParametersTask,
             resolveRequestedDateTask,
             buildProviderRequestTask),
         List.of(

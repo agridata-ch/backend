@@ -8,6 +8,7 @@ import ch.agridata.datatransferv2.service.task.BuildProviderRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsentForProducerBursTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsumerRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidDataRequestTask;
+import ch.agridata.datatransferv2.service.task.FilterRequestParametersTask;
 import ch.agridata.datatransferv2.service.task.ResolveConsumerUidFromTokenTask;
 import ch.agridata.datatransferv2.service.task.ResolveRequestedDateTask;
 import ch.agridata.datatransferv2.service.task.ResolveRequestedProducerBurTask;
@@ -36,6 +37,7 @@ public class BurBasedPreValidationFlow implements Flowable {
   private final FlowContextFactory flowContextFactory;
   private final ResolveConsumerUidFromTokenTask resolveConsumerUidFromTokenTask;
   private final EnsureValidConsumerRequestTask ensureValidConsumerRequestTask;
+  private final FilterRequestParametersTask filterRequestParametersTask;
   private final ResolveRequestedProducerBurTask resolveRequestedProducerBurTask;
   private final ResolveRequestedDateTask resolveRequestedDateTask;
   private final EnsureValidDataRequestTask ensureValidDataRequestTask;
@@ -51,6 +53,7 @@ public class BurBasedPreValidationFlow implements Flowable {
         List.of(
             resolveConsumerUidFromTokenTask,
             ensureValidConsumerRequestTask,
+            filterRequestParametersTask,
             resolveRequestedProducerBurTask,
             resolveRequestedDateTask,
             ensureValidDataRequestTask,

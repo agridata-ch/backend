@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -56,11 +57,6 @@ class UnboundUidBasedPostValidationFlowTest {
             List.of(Uid.CHE103000001.name()), Map.of(), 200, null),
         new Case("two UIDs, both with consent",
             List.of(Uid.CHE101000001.name(), Uid.CHE103000001.name()), Map.of(), 200, null),
-
-        // UIDs are not date-filtered, so a historic requested date still yields granted consent
-        new Case("UIDs with consent remain granted at historic date",
-            List.of(Uid.CHE101000001.name(), Uid.CHE103000001.name()),
-            Map.of("date", "1999-01-01"), 200, null),
 
         // --- 200: no data (present-but-empty header), no consent check ----------------------------
 
@@ -123,6 +119,25 @@ class UnboundUidBasedPostValidationFlowTest {
         .map(e -> "&" + e.getKey() + "=" + e.getValue())
         .collect(Collectors.joining());
     wireMock.verifyThat(1, WireMock.getRequestedFor(WireMock.urlEqualTo(expectedUrl)));
+  }
+
+  @Test
+  void givenDateParameterNotBoundByTemplate_whenProductRequested_thenDateIgnored() {
+    // UIDs are not date-filtered, so a historic requested date still yields granted consent
+    mockResponseHeaders(List.of(Uid.CHE101000001.name()));
+
+    AuthTestUtils.requestAs(CONSUMER_BLV_1)
+        .pathParam("productId", PRODUCT_UID_BASED.uuid())
+        .queryParam("ueln", UELN)
+        .queryParam("recipientUid", RECIPIENT_UID)
+        .queryParam("date", "1999-01-01")
+        .when().get(DataTransferController.PATH + "/product/{productId}/data")
+        .then()
+        .statusCode(200);
+
+    wireMock.verifyThat(1, WireMock.getRequestedFor(WireMock.urlEqualTo(
+        "/tvd/animal-tracing/v1.0/equid/shared-data/equids/" + UELN
+            + "?dataPackage=TVD_EquidDetailV1&recipientUid=" + RECIPIENT_UID)));
   }
 
   void mockResponseHeaders(List<String> uids) {

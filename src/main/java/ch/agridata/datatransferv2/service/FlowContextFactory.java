@@ -8,13 +8,14 @@ import ch.agridata.product.dto.DataProductProviderConfigurationDto;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jboss.logging.MDC;
 
 /**
  * Builds the initial {@link AgridataContext} shared by every {@link Flowable} implementation
  *
- * @CommentLastReviewed 2026-08-04
+ * @CommentLastReviewed 2026-12-16
  */
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -32,7 +33,7 @@ public class FlowContextFactory {
         .productId(productProviderConfiguration.id())
         .productProviderConfiguration(productProviderConfiguration)
         .consumerAgateLoginId(agridataSecurityIdentity.getAgateLoginId())
-        .requestParameters(requestParameters)
+        .requestParameters(Objects.requireNonNullElse(requestParameters, Map.of()))
         .flowTiming(new FlowTiming(requestStartNanos()))
         .build();
   }

@@ -8,6 +8,7 @@ import ch.agridata.datatransferv2.service.task.BuildProviderRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsentForProducerUidsTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidConsumerRequestTask;
 import ch.agridata.datatransferv2.service.task.EnsureValidDataRequestTask;
+import ch.agridata.datatransferv2.service.task.FilterRequestParametersTask;
 import ch.agridata.datatransferv2.service.task.ResolveConsumerUidFromTokenTask;
 import ch.agridata.datatransferv2.service.task.ResolveRequestedProducerUidTask;
 import ch.agridata.product.dto.DataProductProviderConfigurationDto;
@@ -35,6 +36,7 @@ public class UidBasedPreValidationFlow implements Flowable {
   private final FlowContextFactory flowContextFactory;
   private final ResolveConsumerUidFromTokenTask resolveConsumerUidFromTokenTask;
   private final EnsureValidConsumerRequestTask ensureValidConsumerRequestTask;
+  private final FilterRequestParametersTask filterRequestParametersTask;
   private final ResolveRequestedProducerUidTask resolveRequestedProducerUidTask;
   private final EnsureValidDataRequestTask ensureValidDataRequestTask;
   private final EnsureValidConsentForProducerUidsTask ensureValidConsentForProducerUidsTask;
@@ -48,6 +50,7 @@ public class UidBasedPreValidationFlow implements Flowable {
         List.of(
             resolveConsumerUidFromTokenTask,
             ensureValidConsumerRequestTask,
+            filterRequestParametersTask,
             resolveRequestedProducerUidTask,
             ensureValidDataRequestTask,
             ensureValidConsentForProducerUidsTask,
