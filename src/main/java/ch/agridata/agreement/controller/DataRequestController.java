@@ -396,7 +396,10 @@ public class DataRequestController {
   @Path(PATH_V1 + "/{id}/logo")
   @Operation(
       operationId = "updateDataRequestLogo",
-      description = "Updates the logo of a specific data request. Only accessible to the consumer who owns the data request."
+      description = "Updates the logo of a specific data request. Only accessible to the consumer who owns the data request, "
+          + "and only while the data request is in status DRAFT, otherwise the upload is rejected with status 400. "
+          + "If too many logos are processed concurrently, the upload is rejected with status 503, type "
+          + "LOGO_PROCESSING_CAPACITY_EXHAUSTED and a Retry-After header."
   )
   @Consumes(MediaType.MULTIPART_FORM_DATA)
   @Produces(MediaType.APPLICATION_JSON)

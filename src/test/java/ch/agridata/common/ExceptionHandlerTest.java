@@ -17,6 +17,7 @@ import ch.agridata.common.exceptions.DataProviderUnavailableException;
 import ch.agridata.common.exceptions.ExportCapacityExhaustedException;
 import ch.agridata.common.exceptions.ExportLimitExceededException;
 import ch.agridata.common.exceptions.ExternalWebServiceException;
+import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
 import ch.agridata.common.exceptions.OtpExpiredException;
 import ch.agridata.common.exceptions.OtpInvalidException;
 import ch.agridata.common.exceptions.OtpLockedException;
@@ -255,6 +256,19 @@ class ExceptionHandlerTest {
     assertThat(response.getHeaderString(HttpHeaders.RETRY_AFTER)).isEqualTo("10");
     assertThat(dto.message()).isEqualTo("Export capacity exhausted");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.EXPORT_CAPACITY_EXHAUSTED);
+  }
+
+  @Test
+  void handleLogoProcessingCapacityExhaustedException() {
+    Response response = exceptionHandler.handleLogoProcessingCapacityExhaustedException(
+        new LogoProcessingCapacityExhaustedException(10));
+    ExceptionDto dto = (ExceptionDto) response.getEntity();
+
+    assertThat(response.getStatus()).isEqualTo(Response.Status.SERVICE_UNAVAILABLE.getStatusCode());
+    assertThat(response.getMediaType()).isEqualTo(MediaType.APPLICATION_JSON_TYPE);
+    assertThat(response.getHeaderString(HttpHeaders.RETRY_AFTER)).isEqualTo("10");
+    assertThat(dto.message()).isEqualTo("Logo processing capacity exhausted");
+    assertThat(dto.type()).isEqualTo(ExceptionEnum.LOGO_PROCESSING_CAPACITY_EXHAUSTED);
   }
 
   @ParameterizedTest(name = "handleAgbVersionAlreadyExistsException, debug={0}")
