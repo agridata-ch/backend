@@ -1,3 +1,9 @@
+## [1.25.0-rc.7](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.6...v1.25.0-rc.7) (2026-12-16)
+
+### Bug Fixes
+
+* **agreement:** strengthen logo-upload-security ([dd849cb](https://github.com/agridata-ch/backend/commit/dd849cb4da3fb4bef9f404a9f6c6f208a2b6fb22)), closes [DIGIB2-1990](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1990) [DIGIB2-1974](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1974)
+
 ## [1.25.0-rc.6](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.5...v1.25.0-rc.6) (2026-12-16)
 
 ### Features
