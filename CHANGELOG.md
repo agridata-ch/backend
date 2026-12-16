@@ -1,3 +1,14 @@
+## [1.25.0-rc.6](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.5...v1.25.0-rc.6) (2026-12-16)
+
+### Features
+
+* **data-request:** hide terminated data- and linked consent-requests from producer ([fe492b4](https://github.com/agridata-ch/backend/commit/fe492b4840ea163b30936093ec7cf55701311fe8)), closes [DIGIB2-336](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-336)
+
+### Bug Fixes
+
+* **cicd:** fix occasional 429 in ci ([3f13695](https://github.com/agridata-ch/backend/commit/3f13695886c03752a160c244049268a5ae146e99)), closes [DIGIB2-XXX](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-XXX)
+* **deps:** update dependencies ([9ce57d1](https://github.com/agridata-ch/backend/commit/9ce57d1bfc2639cc8bb5e537a036ea9d20c169ef)), closes [DIGIB2-1934](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1934)
+
 ## [1.25.0-rc.5](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.4...v1.25.0-rc.5) (2026-12-15)
 
 ### Features
