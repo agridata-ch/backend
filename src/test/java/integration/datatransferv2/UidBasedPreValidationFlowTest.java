@@ -55,7 +55,7 @@ class UidBasedPreValidationFlowTest {
 
   @Test
   void givenOpenConsentRequest_whenProductRequested_thenForbiddenReturned() {
-    // CHE102000002 has an open consent request for BIO_SUISSE_02, not granted
+    // CHE102000002 has an open consent request for JP09, not granted
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
         .pathParam("productId", PRODUCT_UID_BASED_PRE_VALIDATION.uuid())
         .queryParam("uid", Uid.CHE102000002.name())
@@ -70,10 +70,10 @@ class UidBasedPreValidationFlowTest {
 
   @Test
   void givenDeclinedConsentRequest_whenProductRequested_thenForbiddenReturned() {
-    // CHE102000001 has a declined consent request for BIO_SUISSE_02
+    // CHE103000002 has a declined consent request for JP09
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
         .pathParam("productId", PRODUCT_UID_BASED_PRE_VALIDATION.uuid())
-        .queryParam("uid", Uid.CHE102000001.name())
+        .queryParam("uid", Uid.CHE103000002.name())
         .queryParam("year", 2024)
         .when().get(DataTransferController.PATH + "/product/{productId}/data")
         .then()
@@ -85,10 +85,10 @@ class UidBasedPreValidationFlowTest {
 
   @Test
   void givenNoExistingConsentRequest_whenProductRequested_thenForbiddenReturned() {
-    // CHE101000001 has no consent request for BIO_SUISSE data requests
+    // CHE102000001 has no consent request for JP09, the only active Bio Suisse data request with this product
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
         .pathParam("productId", PRODUCT_UID_BASED_PRE_VALIDATION.uuid())
-        .queryParam("uid", Uid.CHE101000001.name())
+        .queryParam("uid", Uid.CHE102000001.name())
         .queryParam("year", 2024)
         .when().get(DataTransferController.PATH + "/product/{productId}/data")
         .then()

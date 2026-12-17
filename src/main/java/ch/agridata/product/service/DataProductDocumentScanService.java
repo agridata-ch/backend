@@ -33,7 +33,7 @@ public class DataProductDocumentScanService {
   private final DataProductDocumentRepository dataProductDocumentRepository;
   private final Clock clock;
 
-  @ConfigProperty(name = "agridata.product.scan-recovery.pending-timeout", defaultValue = "PT15M")
+  @ConfigProperty(name = "agridata.product.scan-recovery.pending-timeout")
   Duration pendingScanTimeout;
 
   /**

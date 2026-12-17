@@ -1,9 +1,10 @@
 package integration.agreement;
 
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.IP_SUISSE_01_CHE101000001;
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.IP_SUISSE_01_CHE102000002;
-import static integration.testutils.TestDataIdentifiers.DataRequest.ACONTROL_BIO_SUISSE;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.SQ83_CHE101000001;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.SQ83_CHE102000002;
+import static integration.testutils.TestDataIdentifiers.DataRequest.UG75;
 import static integration.testutils.TestUserEnum.CONSUMER_BIO_SUISSE;
+import static integration.testutils.TestUserEnum.CONSUMER_BLV_1;
 import static integration.testutils.TestUserEnum.PRODUCER_B;
 import static io.restassured.http.ContentType.JSON;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,16 +12,19 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.equalTo;
 
 import ch.agridata.agreement.controller.ConsentRequestController;
-import ch.agridata.agreement.dto.ConsentRequestCreatedDto;
+import ch.agridata.agreement.controller.DataRequestController;
+import ch.agridata.agreement.dto.ConsentRequestChangeEnum;
+import ch.agridata.agreement.dto.ConsentRequestOpenedDto;
 import ch.agridata.agreement.dto.ConsentRequestProducerViewDto;
 import ch.agridata.agreement.dto.ConsentRequestStateEnum;
-import ch.agridata.agreement.dto.CreateConsentRequestDto;
+import ch.agridata.agreement.dto.OpenConsentRequestsForUidsDto;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import integration.testutils.AuthTestUtils;
 import integration.testutils.TestDataIdentifiers;
 import integration.testutils.TestDataIdentifiers.Bur;
 import integration.testutils.TestDataIdentifiers.Uid;
+import integration.testutils.TestUserEnum;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.common.mapper.TypeRef;
@@ -61,9 +65,9 @@ class ConsentRequestTest {
   @Test
   void givenProducer_whenGetConsentRequest_thenConsentRequestReturned() {
     AuthTestUtils.requestAs(PRODUCER_B)
-        .when().get(ConsentRequestController.PATH + "/" + IP_SUISSE_01_CHE102000002)
+        .when().get(ConsentRequestController.PATH + "/" + SQ83_CHE102000002)
         .then().statusCode(200)
-        .body("id", equalTo(IP_SUISSE_01_CHE102000002.toString()))
+        .body("id", equalTo(SQ83_CHE102000002.toString()))
         .extract().as(new TypeRef<>() {
         });
   }
@@ -71,7 +75,7 @@ class ConsentRequestTest {
   @Test
   void givenProducer_whenGetConsentRequestOfDifferentUser_thenShouldReturnNotFound() {
     AuthTestUtils.requestAs(PRODUCER_B)
-        .when().get(ConsentRequestController.PATH + "/" + IP_SUISSE_01_CHE101000001)
+        .when().get(ConsentRequestController.PATH + "/" + SQ83_CHE101000001)
         .then().statusCode(404);
 
   }
@@ -81,7 +85,7 @@ class ConsentRequestTest {
     AuthTestUtils.requestAs(PRODUCER_B)
         .when().get(ConsentRequestController.PATH)
         .then().statusCode(200)
-        .body("size()", equalTo(13))
+        .body("size()", equalTo(10))
         .extract().as(new TypeRef<>() {
         });
   }
@@ -108,10 +112,10 @@ class ConsentRequestTest {
 
   @Test
   void givenWithdrawnConsentRequest_whenProducerGetsConsentRequests_thenWithdrawnConsentRequestHidden() {
-    var requestId = TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid();
+    var requestId = TestDataIdentifiers.ConsentRequest.BK68_CHE102000001.uuid();
     assertThat(getConsentRequestsAsProducerB()).extracting(ConsentRequestProducerViewDto::id).contains(requestId);
 
-    withdrawAsConsumerBioSuisse(requestId);
+    withdrawAs(CONSUMER_BIO_SUISSE, requestId);
 
     assertThat(getConsentRequestsAsProducerB()).extracting(ConsentRequestProducerViewDto::id).doesNotContain(requestId);
     AuthTestUtils.requestAs(PRODUCER_B)
@@ -120,70 +124,66 @@ class ConsentRequestTest {
   }
 
   @Test
-  void givenProducer_whenCreateConsentRequests_thenCreatedConsentRequestReturned() throws JsonProcessingException {
-    var createDtos = PRODUCER_B.getCompanyUids().stream()
-        .map(uid -> CreateConsentRequestDto.builder().dataRequestId(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid()).uid(uid.name())
-            .build())
-        .toList();
-    List<ConsentRequestCreatedDto> createdConsentRequests = AuthTestUtils.requestAs(PRODUCER_B)
-        .contentType(JSON)
-        .body(MAPPER.writeValueAsString(createDtos))
-        .when().post(ConsentRequestController.PATH)
-        .then().statusCode(201)
-        .extract().as(new TypeRef<>() {
-        });
-    assertThat(createdConsentRequests).hasSize(2).extracting(ConsentRequestCreatedDto::dataProducerUid)
-        .containsExactlyInAnyOrderElementsOf(PRODUCER_B.getCompanyUids().stream().map(Uid::name).toList());
+  void givenProducer_whenOpenConsentRequests_thenCreatedConsentRequestReturned() throws JsonProcessingException {
+    List<ConsentRequestOpenedDto> createdConsentRequests =
+        putConsentRequests(TestDataIdentifiers.DataRequest.BK68.uuid(), companyUidsOfProducerB())
+            .then().statusCode(200)
+            .extract().as(new TypeRef<>() {
+            });
+    assertThat(createdConsentRequests).hasSize(2).extracting(ConsentRequestOpenedDto::dataProducerUid)
+        .containsExactlyInAnyOrderElementsOf(companyUidsOfProducerB());
 
-    // BIO_SUISSE_01 has UID based data products only, so no BUR consent request must be created
-    assertThat(consentRequestRowsOfProducerB(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid()))
+    // BK68 has UID based data products only, so no BUR consent request must be created
+    assertThat(consentRequestRowsOfProducerB(TestDataIdentifiers.DataRequest.BK68.uuid()))
         .hasSize(2)
         .allSatisfy(row -> assertThat(row[1]).isNull());
   }
 
   @Test
-  void givenDataRequestWithBurProducts_whenCreateConsentRequests_thenBurConsentRequestsAreCreatedAsWell() throws JsonProcessingException {
-    var createdConsentRequests = createConsentRequestsForAcontrolDataRequest();
+  void givenDataRequestWithBurProducts_whenOpenConsentRequests_thenBurConsentRequestsAreCreatedAsWell() throws JsonProcessingException {
+    var createdConsentRequests = createConsentRequestsForBurBasedDataRequest();
 
-    // The response stays on UID level, one entry per submitted DTO
     assertThat(createdConsentRequests).hasSize(5)
         .extracting(
-            ConsentRequestCreatedDto::dataProducerUid,
-            ConsentRequestCreatedDto::dataProducerBur,
-            ConsentRequestCreatedDto::isCreated)
+            ConsentRequestOpenedDto::dataProducerUid,
+            ConsentRequestOpenedDto::dataProducerBur,
+            ConsentRequestOpenedDto::change
+        )
         .containsExactlyInAnyOrder(
-            tuple(Uid.CHE102000001.name(), null, true),
-            tuple(Uid.CHE102000001.name(), Bur.CODE_99920004.getCode(), true),
-            tuple(Uid.CHE102000001.name(), Bur.CODE_99920006.getCode(), true),
-            tuple(Uid.CHE102000002.name(), null, true),
-            tuple(Uid.CHE102000002.name(), Bur.CODE_99920005.getCode(), true));
+            tuple(Uid.CHE102000001.name(), null, ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000001.name(), Bur.CODE_99920004.getCode(), ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000001.name(), Bur.CODE_99920006.getCode(), ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000002.name(), null, ConsentRequestChangeEnum.CREATED),
+            tuple(Uid.CHE102000002.name(), Bur.CODE_99920005.getCode(), ConsentRequestChangeEnum.CREATED)
+        );
 
-    assertThat(consentRequestRowsOfProducerB(ACONTROL_BIO_SUISSE.uuid()))
+    assertThat(consentRequestRowsOfProducerB(UG75.uuid()))
         .extracting(row -> row[0], row -> row[1], row -> row[2], row -> row[3])
         .containsExactlyInAnyOrder(
             tuple(Uid.CHE102000001.name(), null, null, null),
             tuple(Uid.CHE102000001.name(), Bur.CODE_99920004.getCode(), RELATION_SINCE, null),
             tuple(Uid.CHE102000001.name(), Bur.CODE_99920006.getCode(), PARENT_RELATION_SINCE, null),
             tuple(Uid.CHE102000002.name(), null, null, null),
-            tuple(Uid.CHE102000002.name(), Bur.CODE_99920005.getCode(), RELATION_SINCE, null));
+            tuple(Uid.CHE102000002.name(), Bur.CODE_99920005.getCode(), RELATION_SINCE, null)
+        );
   }
 
   @Test
-  void givenExistingConsentRequests_whenCreateConsentRequestsAgain_thenNothingIsDuplicated() throws JsonProcessingException {
-    createConsentRequestsForAcontrolDataRequest();
+  void givenExistingConsentRequests_whenOpenConsentRequestsAgain_thenNothingIsDuplicated() throws JsonProcessingException {
+    createConsentRequestsForBurBasedDataRequest();
 
-    var createdConsentRequests = createConsentRequestsForAcontrolDataRequest();
+    var createdConsentRequests = createConsentRequestsForBurBasedDataRequest();
 
     assertThat(createdConsentRequests).hasSize(5)
-        .extracting(ConsentRequestCreatedDto::isCreated)
-        .containsOnly(false);
-    assertThat(consentRequestRowsOfProducerB(ACONTROL_BIO_SUISSE.uuid())).hasSize(5);
+        .extracting(ConsentRequestOpenedDto::change)
+        .containsOnly(ConsentRequestChangeEnum.EXISTING);
+    assertThat(consentRequestRowsOfProducerB(UG75.uuid())).hasSize(5);
   }
 
   @Test
-  void givenTerminatedBurRelation_whenCreateConsentRequestsAgain_thenNewActiveRowIsCreatedAndTerminatedRowStaysUntouched()
+  void givenTerminatedBurRelation_whenOpenConsentRequestsAgain_thenNewActiveRowIsCreatedAndTerminatedRowStaysUntouched()
       throws JsonProcessingException {
-    createConsentRequestsForAcontrolDataRequest();
+    createConsentRequestsForBurBasedDataRequest();
 
     // The farm's relation to CHE102000001/99920004 ended, e.g. because ownership changed away and back again.
     var terminatedAt = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -192,52 +192,51 @@ class ConsentRequestTest {
             WHERE data_request_id = :dataRequestId AND data_producer_uid = :uid AND data_producer_bur = :bur
             """)
         .setParameter("terminatedAt", terminatedAt)
-        .setParameter("dataRequestId", ACONTROL_BIO_SUISSE.uuid())
+        .setParameter("dataRequestId", UG75.uuid())
         .setParameter("uid", Uid.CHE102000001.name())
         .setParameter("bur", Bur.CODE_99920004.getCode())
         .executeUpdate());
 
     // Creating consent requests again must not fail on the unique index and must not touch the terminated row.
-    createConsentRequestsForAcontrolDataRequest();
+    createConsentRequestsForBurBasedDataRequest();
 
-    assertThat(consentRequestRowsOfProducerB(ACONTROL_BIO_SUISSE.uuid()))
+    assertThat(consentRequestRowsOfProducerB(UG75.uuid()))
         .filteredOn(row -> Uid.CHE102000001.name().equals(row[0]) && Bur.CODE_99920004.getCode().equals(row[1]))
         .extracting(row -> row[2], row -> row[3])
         .containsExactlyInAnyOrder(
             tuple(RELATION_SINCE, terminatedAt),
-            tuple(RELATION_SINCE, null));
+            tuple(RELATION_SINCE, null)
+        );
   }
 
   @Test
-  void givenWithdrawnUidConsentRequest_whenCreateConsentRequests_thenExistingConsentRequestIsReopened() throws JsonProcessingException {
-    var requestId = TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid();
-    withdrawAsConsumerBioSuisse(requestId);
+  void givenWithdrawnUidConsentRequest_whenOpenConsentRequests_thenExistingConsentRequestIsReopened() throws JsonProcessingException {
+    var requestId = TestDataIdentifiers.ConsentRequest.BK68_CHE102000001.uuid();
+    withdrawAs(CONSUMER_BIO_SUISSE, requestId);
 
-    List<ConsentRequestCreatedDto> createdConsentRequests = postConsentRequests(List.of(CreateConsentRequestDto.builder()
-        .dataRequestId(TestDataIdentifiers.DataRequest.BIO_SUISSE_01.uuid())
-        .uid(Uid.CHE102000001.name())
-        .build()))
-        .then().statusCode(201)
-        .extract().as(new TypeRef<>() {
-        });
+    List<ConsentRequestOpenedDto> openedConsentRequests =
+        putConsentRequests(TestDataIdentifiers.DataRequest.BK68.uuid(), List.of(Uid.CHE102000001.name()))
+            .then().statusCode(200)
+            .extract().as(new TypeRef<>() {
+            });
 
-    assertThat(createdConsentRequests).singleElement().satisfies(created -> {
-      assertThat(created.id()).isEqualTo(requestId);
-      assertThat(created.isCreated()).isFalse();
+    assertThat(openedConsentRequests).singleElement().satisfies(opened -> {
+      assertThat(opened.id()).isEqualTo(requestId);
+      assertThat(opened.change()).isEqualTo(ConsentRequestChangeEnum.REOPENED);
     });
     assertThat(getConsentRequestsAsProducerB())
         .filteredOn(consentRequest -> consentRequest.id().equals(requestId))
         .singleElement()
         .satisfies(consentRequest -> {
           assertThat(consentRequest.stateCode()).isEqualTo(ConsentRequestStateEnum.OPENED);
-          assertThat(consentRequest.requestDate()).isEqualTo(LocalDate.of(2025, 2, 11));
+          assertThat(consentRequest.requestDate()).isEqualTo(LocalDate.of(2025, 3, 14));
         });
   }
 
   @Test
-  void givenWithdrawnBurConsentRequest_whenCreateConsentRequestsAgain_thenExistingConsentRequestIsReopened()
+  void givenWithdrawnBurConsentRequest_whenOpenConsentRequestsAgain_thenExistingConsentRequestIsReopened()
       throws JsonProcessingException {
-    var consentRequestsOfUid = createConsentRequestsForAcontrolDataRequest().stream()
+    var consentRequestsOfUid = createConsentRequestsForBurBasedDataRequest().stream()
         .filter(created -> Uid.CHE102000002.name().equals(created.dataProducerUid()))
         .toList();
     var uidConsentRequestId = consentRequestsOfUid.stream()
@@ -250,37 +249,45 @@ class ConsentRequestTest {
         .id();
 
     // 99920005 is the only BUR of CHE102000002, so withdrawing it rolls the UID consent request up to WITHDRAWN as well
-    withdrawAsConsumerBioSuisse(burConsentRequestId);
+    withdrawAs(CONSUMER_BLV_1, burConsentRequestId);
     assertThat(stateCodeOf(uidConsentRequestId)).isEqualTo(ConsentRequestStateEnum.WITHDRAWN.name());
 
-    var createdConsentRequests = createConsentRequestsForAcontrolDataRequest();
+    var createdConsentRequests = createConsentRequestsForBurBasedDataRequest();
 
+    // The UID consent request is not reopened directly, but the sync derives OPENED from its reopened BUR consent request
     assertThat(createdConsentRequests).hasSize(5)
-        .extracting(ConsentRequestCreatedDto::isCreated)
-        .containsOnly(false);
-    assertThat(consentRequestRowsOfProducerB(ACONTROL_BIO_SUISSE.uuid())).hasSize(5);
+        .extracting(ConsentRequestOpenedDto::id, ConsentRequestOpenedDto::change)
+        .contains(
+            tuple(burConsentRequestId, ConsentRequestChangeEnum.REOPENED),
+            tuple(uidConsentRequestId, ConsentRequestChangeEnum.REOPENED)
+        );
+    assertThat(createdConsentRequests)
+        .filteredOn(opened -> opened.change() == ConsentRequestChangeEnum.REOPENED)
+        .hasSize(2);
+    assertThat(consentRequestRowsOfProducerB(UG75.uuid())).hasSize(5);
     assertThat(stateCodeOf(burConsentRequestId)).isEqualTo(ConsentRequestStateEnum.OPENED.name());
     assertThat(stateCodeOf(uidConsentRequestId)).isEqualTo(ConsentRequestStateEnum.OPENED.name());
   }
 
   @Test
-  void givenUnauthorizedUid_whenCreateConsentRequests_thenNoConsentRequestIsCreated() throws JsonProcessingException {
-    postConsentRequests(List.of(
-        CreateConsentRequestDto.builder().dataRequestId(ACONTROL_BIO_SUISSE.uuid()).uid(Uid.CHE102000001.name()).build(),
-        CreateConsentRequestDto.builder().dataRequestId(ACONTROL_BIO_SUISSE.uuid()).uid(Uid.CHE101000001.name()).build()))
+  void givenUnauthorizedUid_whenOpenConsentRequests_thenNoConsentRequestIsCreated() throws JsonProcessingException {
+    putConsentRequests(UG75.uuid(), List.of(Uid.CHE102000001.name(), Uid.CHE101000001.name()))
         .then().statusCode(400);
 
-    // The whole batch is rolled back, the authorized UID must not be persisted either
-    assertThat(consentRequestRowsOfProducerB(ACONTROL_BIO_SUISSE.uuid())).isEmpty();
+    // The whole call fails, the authorized UID must not be persisted either
+    assertThat(consentRequestRowsOfProducerB(UG75.uuid())).isEmpty();
   }
 
   @Test
-  void givenUnknownDataRequest_whenCreateConsentRequests_thenNotFound() throws JsonProcessingException {
-    postConsentRequests(List.of(CreateConsentRequestDto.builder()
-        .dataRequestId(TestDataIdentifiers.DataRequest.BIO_SUISSE_DRAFT.uuid())
-        .uid(Uid.CHE102000001.name())
-        .build()))
+  void givenUnknownDataRequest_whenOpenConsentRequests_thenNotFound() throws JsonProcessingException {
+    putConsentRequests(UUID.randomUUID(), List.of(Uid.CHE102000001.name()))
         .then().statusCode(404);
+  }
+
+  @Test
+  void givenNoUids_whenOpenConsentRequests_thenBadRequest() throws JsonProcessingException {
+    putConsentRequests(UG75.uuid(), List.of())
+        .then().statusCode(400);
   }
 
   private List<ConsentRequestProducerViewDto> getConsentRequestsAsProducerB() {
@@ -291,30 +298,37 @@ class ConsentRequestTest {
         });
   }
 
-  private void withdrawAsConsumerBioSuisse(UUID consentRequestId) {
-    AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
+  private void withdrawAs(TestUserEnum consumer, UUID consentRequestId) {
+    AuthTestUtils.requestAs(consumer)
         .contentType(JSON)
         .body(String.format("\"%s\"", ConsentRequestStateEnum.WITHDRAWN))
         .when().put(ConsentRequestController.PATH + "/" + consentRequestId + "/status")
         .then().statusCode(204);
   }
 
-  private List<ConsentRequestCreatedDto> createConsentRequestsForAcontrolDataRequest() throws JsonProcessingException {
-    var createDtos = PRODUCER_B.getCompanyUids().stream()
-        .map(uid -> CreateConsentRequestDto.builder().dataRequestId(ACONTROL_BIO_SUISSE.uuid()).uid(uid.name()).build())
-        .toList();
-
-    return postConsentRequests(createDtos)
-        .then().statusCode(201)
+  private List<ConsentRequestOpenedDto> createConsentRequestsForBurBasedDataRequest() throws JsonProcessingException {
+    return putConsentRequests(UG75.uuid(), companyUidsOfProducerB())
+        .then().statusCode(200)
         .extract().as(new TypeRef<>() {
         });
   }
 
-  private Response postConsentRequests(List<CreateConsentRequestDto> createDtos) throws JsonProcessingException {
+  private Response putConsentRequests(UUID dataRequestId, List<String> uids) throws JsonProcessingException {
     return AuthTestUtils.requestAs(PRODUCER_B)
         .contentType(JSON)
-        .body(MAPPER.writeValueAsString(createDtos))
-        .when().post(ConsentRequestController.PATH);
+        .body(MAPPER.writeValueAsString(OpenConsentRequestsForUidsDto.builder().uids(uids).build()))
+        .when().put(DataRequestController.PATH_V1 + "/" + dataRequestId + "/consent-requests/open");
+  }
+
+  private List<String> companyUidsOfProducerB() {
+    return PRODUCER_B.getCompanyUids().stream().map(Uid::name).toList();
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<String> auditActionsOf(UUID entityId) {
+    return entityManager.createNativeQuery("SELECT action_code FROM audit_log WHERE entity_id = :entityId ORDER BY timestamp")
+        .setParameter("entityId", entityId)
+        .getResultList();
   }
 
   private Object stateCodeOf(UUID consentRequestId) {

@@ -10,7 +10,7 @@ Content-Type: application/json
 %}
 
 ### get request as admin
-GET {{baseUrl}}/agreement/v1/data-requests/3da3a459-d3c2-48af-b8d0-02bc95146468
+GET {{baseUrl}}/agreement/v1/data-requests/00000000-d3c2-48af-b8d0-02bc95146468
 Authorization: Bearer {{$auth.token("admin")}}
 Content-Type: application/json
 
@@ -29,11 +29,11 @@ Content-Type: application/json
 
 [
   {
-    "dataRequestId": "3da3a459-d3c2-48af-b8d0-02bc95146468",
+    "dataRequestId": "00000000-d3c2-48af-b8d0-02bc95146468",
     "uid": "CHE102000001"
   },
   {
-    "dataRequestId": "3da3a459-d3c2-48af-b8d0-02bc95146468",
+    "dataRequestId": "00000000-d3c2-48af-b8d0-02bc95146468",
     "uid": "CHE102000002"
   }
 ]

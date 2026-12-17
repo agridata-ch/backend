@@ -27,8 +27,10 @@ jobs:
           key: ${{ runner.os }}-maven-${{ github.run_id }}
           restore-keys: ${{ runner.os }}-maven-
 
+      # Run Surefire with a non-matching test filter instead of -DskipTests: skipped Surefire never
+      # resolves its JUnit provider, so every test job would fetch it from Maven Central (429s).
       - name: Populate Maven dependencies and plugins
-        run: mvn -B verify -DskipTests -DskipITs -T 1C
+        run: mvn -B verify -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -DskipITs -T 1C
 
       - name: Update OWASP NVD database
         run: |

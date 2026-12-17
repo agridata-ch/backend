@@ -9,7 +9,7 @@ import static integration.testutils.AccessTestUtils.HttpMethod.DELETE;
 import static integration.testutils.AccessTestUtils.HttpMethod.GET;
 import static integration.testutils.AccessTestUtils.HttpMethod.POST;
 import static integration.testutils.AccessTestUtils.HttpMethod.PUT;
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.IP_SUISSE_01_CHE102000002;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.SQ83_CHE102000002;
 import static io.restassured.http.ContentType.MULTIPART;
 
 import ch.agridata.agreement.controller.ConsentRequestController;
@@ -95,8 +95,11 @@ class AccessTest {
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataRequestController.PATH_V1 + "/1/consent-requests",
         PROVIDER_ROLE, CONSUMER_ROLE);
 
-    AccessTestUtils.assertForbiddenForAllExcept(POST, DataRequestController.PATH_V1 + "/1/consent-requests",
+    AccessTestUtils.assertForbiddenForAllExcept(PUT, DataRequestController.PATH_V1 + "/1/consent-requests/CHE101000001/open",
         CONSUMER_ROLE);
+
+    AccessTestUtils.assertForbiddenForAllExcept(PUT, DataRequestController.PATH_V1 + "/1/consent-requests/open",
+        PRODUCER_ROLE);
 
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataRequestController.PATH_V1 + "/1/consent-requests/status-summary",
         CONSUMER_ROLE);
@@ -104,10 +107,7 @@ class AccessTest {
     AccessTestUtils.assertForbiddenForAllExcept(GET, DataRequestController.PATH_V1 + "/1/consent-requests/export",
         CONSUMER_ROLE, ADMIN_ROLE);
 
-    AccessTestUtils.assertForbiddenForAllExcept(POST, ConsentRequestController.PATH,
-        PRODUCER_ROLE);
-
-    AccessTestUtils.assertForbiddenForAllExcept(GET, ConsentRequestController.PATH + "/" + IP_SUISSE_01_CHE102000002,
+    AccessTestUtils.assertForbiddenForAllExcept(GET, ConsentRequestController.PATH + "/" + SQ83_CHE102000002,
         PRODUCER_ROLE, SUPPORT_ROLE);
 
     AccessTestUtils.assertForbiddenForAllExcept(PUT, DataRequestController.PATH_V1 + "/1/signature-type",

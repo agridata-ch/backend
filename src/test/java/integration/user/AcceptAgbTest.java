@@ -3,9 +3,9 @@ package integration.user;
 import static ch.agridata.auditing.api.ActionEnum.AGBS_ACCEPTED;
 import static ch.agridata.auditing.api.EntityTypeEnum.AGB_REVISION;
 import static integration.testutils.TestUserEnum.CONSUMER_BIO_SUISSE;
+import static integration.testutils.TestUserEnum.CONSUMER_BLV_1;
 import static integration.testutils.TestUserEnum.PROVIDER_1;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.notNullValue;
 
 import ch.agridata.auditing.persistence.AuditLogEntity;
 import ch.agridata.user.controller.UserController;
@@ -13,6 +13,7 @@ import ch.agridata.user.dto.UserInfoDto;
 import integration.auditing.utils.AuditLogTestUtils;
 import integration.testutils.AuthTestUtils;
 import integration.testutils.TestDataIdentifiers.AgbRevision;
+import integration.testutils.TestUserEnum;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.common.mapper.TypeRef;
 import jakarta.ws.rs.core.Response;
@@ -40,21 +41,18 @@ class AcceptAgbTest {
 
   @Test
   void givenConsumer_whenAcceptAgb_thenUserStampedAndActionAudited() {
-    AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
+    UserInfoDto userInfoBefore = getUserInfo(CONSUMER_BLV_1);
+    assertThat(userInfoBefore.lastAcceptedAgbRevisionId()).isNull();
+    assertThat(userInfoBefore.lastAcceptedAgbDate()).isNull();
+    assertThat(userInfoBefore.enforceAgbAcceptanceFrom()).isNotNull();
+
+    AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .when()
         .post(acceptPath(CURRENT_AGB_REVISION_ID))
         .then()
         .statusCode(RestResponse.StatusCode.NO_CONTENT);
 
-    UserInfoDto userInfo = AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
-        .when()
-        .get(UserController.PATH + "/user-info")
-        .then()
-        .statusCode(200)
-        .body("lastAcceptedAgbDate", notNullValue())
-        .extract()
-        .as(new TypeRef<>() {
-        });
+    UserInfoDto userInfo = getUserInfo(CONSUMER_BLV_1);
 
     assertThat(userInfo.lastAcceptedAgbRevisionId()).isEqualTo(CURRENT_AGB_REVISION_ID);
     assertThat(userInfo.lastAcceptedAgbDate()).isNotNull();
@@ -66,6 +64,17 @@ class AcceptAgbTest {
     assertThat(latest.getActorTypeCode()).isEqualTo(AuditLogEntity.ActorTypeEnum.USER);
     assertThat(latest.getActorId()).isEqualTo(userInfo.userId().toString());
     assertThat(latest.getEntityId()).isNotNull();
+  }
+
+  private static UserInfoDto getUserInfo(TestUserEnum user) {
+    return AuthTestUtils.requestAs(user)
+        .when()
+        .get(UserController.PATH + "/user-info")
+        .then()
+        .statusCode(200)
+        .extract()
+        .as(new TypeRef<>() {
+        });
   }
 
   @Test

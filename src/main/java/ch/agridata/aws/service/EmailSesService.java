@@ -26,10 +26,10 @@ public class EmailSesService implements EmailApi {
   public static final List<String> ALLOWED_EMAIL_DOMAINS_NON_PROD = List.of("local.agridata.ch", "blw.admin.ch", "dev.agridata.ch");
   public static final List<String> NON_PROD_PROFILES = List.of("local", "test", "develop", "testing", "integration");
 
-  @ConfigProperty(name = "agridata.email.sender-address")
+  @ConfigProperty(name = "agridata.aws.email-sender-address")
   String senderAddress;
 
-  @ConfigProperty(name = "agridata.email.enabled", defaultValue = "false")
+  @ConfigProperty(name = "agridata.aws.send-email.enabled")
   boolean emailEnabled;
 
   @ConfigProperty(name = "quarkus.profile")
@@ -39,7 +39,7 @@ public class EmailSesService implements EmailApi {
 
   @Override
   public void submitEmail(String to, String subject, String htmlBody) {
-    if (emailFeatureDisabled() || emailReceiverDisallowedInProfile(to)) {
+    if (emailDisabled() || emailReceiverDisallowedInProfile(to)) {
       return;
     }
 
@@ -60,10 +60,9 @@ public class EmailSesService implements EmailApi {
     }
   }
 
-  // TODO: Remove this feature flag once it’s enabled in all environments.
-  private boolean emailFeatureDisabled() {
+  private boolean emailDisabled() {
     if (!emailEnabled) {
-      log.debug("Email sending is disabled (agridata.email.enabled=false). Skipping email.");
+      log.debug("Email sending is disabled (agridata.aws.send-email.enabled=false). Skipping email.");
       return true;
     }
     return false;

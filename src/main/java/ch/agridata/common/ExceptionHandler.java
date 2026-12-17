@@ -15,6 +15,7 @@ import ch.agridata.common.exceptions.DataProviderUnavailableException;
 import ch.agridata.common.exceptions.ExportCapacityExhaustedException;
 import ch.agridata.common.exceptions.ExportLimitExceededException;
 import ch.agridata.common.exceptions.ExternalWebServiceException;
+import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
 import ch.agridata.common.exceptions.OtpExpiredException;
 import ch.agridata.common.exceptions.OtpInvalidException;
 import ch.agridata.common.exceptions.OtpLockedException;
@@ -51,7 +52,7 @@ public class ExceptionHandler {
 
   private static final String DEFAULT_EXCEPTION_MESSAGE = "An error occurred";
 
-  @ConfigProperty(name = "agridata.exception-handling.return-debug", defaultValue = "false")
+  @ConfigProperty(name = "agridata.exception-handling.return-debug")
   boolean returnDebug;
 
   @ServerExceptionMapper(Throwable.class)
@@ -178,6 +179,17 @@ public class ExceptionHandler {
         .type(MediaType.APPLICATION_JSON_TYPE)
         .header(HttpHeaders.RETRY_AFTER, ex.getRetryAfterSeconds())
         .entity(createResponse("Export capacity exhausted", ex.getMessage(), ExceptionEnum.EXPORT_CAPACITY_EXHAUSTED))
+        .build();
+  }
+
+  @ServerExceptionMapper(LogoProcessingCapacityExhaustedException.class)
+  public Response handleLogoProcessingCapacityExhaustedException(LogoProcessingCapacityExhaustedException ex) {
+    log.warn("LogoProcessingCapacityExhaustedException: {}", ex.getMessage());
+    return Response.status(Status.SERVICE_UNAVAILABLE)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .header(HttpHeaders.RETRY_AFTER, ex.getRetryAfterSeconds())
+        .entity(createResponse("Logo processing capacity exhausted", ex.getMessage(),
+            ExceptionEnum.LOGO_PROCESSING_CAPACITY_EXHAUSTED))
         .build();
   }
 

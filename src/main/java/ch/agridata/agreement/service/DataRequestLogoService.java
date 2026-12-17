@@ -2,6 +2,7 @@ package ch.agridata.agreement.service;
 
 import static ch.agridata.common.utils.AuthenticationUtil.CONSUMER_ROLE;
 
+import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.ValidationException;
@@ -15,7 +16,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +27,12 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 /**
  * Handles logo processing for data requests. It supports encoding and managing consumer branding.
  *
- * @CommentLastReviewed 2025-08-25
+ * <p>Ownership and draft status of the data request are verified before any image work. Images are decoded with source
+ * subsampling so the decoded raster stays bounded by a small multiple of the output size, and at most
+ * {@value #MAX_CONCURRENT_PROCESSING} logos are processed concurrently per instance. Uploads finding no free slot are
+ * rejected immediately with {@link LogoProcessingCapacityExhaustedException}.</p>
+ *
+ * @CommentLastReviewed 2026-12-16
  */
 
 @ApplicationScoped
@@ -35,14 +43,23 @@ public class DataRequestLogoService {
   private static final int MAX_INPUT_FILE_SIZE_BYTES = 100 * 1024;
   private static final int MAX_OUTPUT_FILE_SIZE_BYTES = 500 * 1024;
 
-  private static final int MAX_INPUT_WIDTH = 4096;
-  private static final int MAX_INPUT_HEIGHT = 4096;
-  private static final int MAX_INPUT_PIXELS = 9_000_000;
+  private static final int MAX_INPUT_WIDTH = 2048;
+  private static final int MAX_INPUT_HEIGHT = 2048;
 
   private static final int MAX_OUTPUT_WIDTH = 120;
   private static final int MAX_OUTPUT_HEIGHT = 120;
 
+  // Decoding is subsampled so the decoded raster never exceeds these bounds, regardless of the declared input dimensions.
+  private static final int MAX_DECODE_WIDTH = 2 * MAX_OUTPUT_WIDTH;
+  private static final int MAX_DECODE_HEIGHT = 2 * MAX_OUTPUT_HEIGHT;
+  // well above typical progressive JPEGs (~10 scans) and interlaced PNGs (7 Adam7 passes)
+  private static final int MAX_DECODE_PASSES = 16;
+
+  private static final int MAX_CONCURRENT_PROCESSING = 2;
+  private static final int RETRY_AFTER_SECONDS = 10;
+
   private final DataRequestLogoWriter dataRequestLogoWriter;
+  private final Semaphore processingPermits = new Semaphore(MAX_CONCURRENT_PROCESSING);
 
   @RolesAllowed(CONSUMER_ROLE)
   public void updateDataRequestLogo(UUID requestId, FileUpload logo) {
@@ -50,10 +67,9 @@ public class DataRequestLogoService {
       throw new IllegalArgumentException("No file uploaded.");
     }
 
-    byte[] bytes = readAllBytesBounded(logo);
-    BufferedImage decodedImage = readImage(bytes);
-    BufferedImage resizedImage = resizeIfNecessary(decodedImage);
-    byte[] pngBytes = reEncodeToPng(resizedImage);
+    dataRequestLogoWriter.assertDraftOwnedByCurrentConsumer(requestId);
+
+    byte[] pngBytes = processWithBoundedConcurrency(logo);
 
     if (pngBytes.length > MAX_OUTPUT_FILE_SIZE_BYTES) {
       throw new ValidationException(
@@ -62,6 +78,20 @@ public class DataRequestLogoService {
     }
 
     dataRequestLogoWriter.store(requestId, pngBytes);
+  }
+
+  private byte[] processWithBoundedConcurrency(FileUpload logo) {
+    if (!processingPermits.tryAcquire()) {
+      throw new LogoProcessingCapacityExhaustedException(RETRY_AFTER_SECONDS);
+    }
+    try {
+      byte[] bytes = readAllBytesBounded(logo);
+      BufferedImage decodedImage = readImage(bytes);
+      BufferedImage resizedImage = resizeIfNecessary(decodedImage);
+      return reEncodeToPng(resizedImage);
+    } finally {
+      processingPermits.release();
+    }
   }
 
   private static byte[] readAllBytesBounded(FileUpload logo) {
@@ -88,7 +118,7 @@ public class DataRequestLogoService {
     }
   }
 
-  private static BufferedImage readImage(byte[] bytes) {
+  static BufferedImage readImage(byte[] bytes) {
     final String sniffedType = sniffFormatFromMagicBytes(bytes);
 
     final BufferedImage decodedImage;
@@ -108,7 +138,15 @@ public class DataRequestLogoService {
 
       validateImageDimensions(width, height);
 
-      decodedImage = reader.read(0);
+      int subsampling = (int) Math.max(
+          Math.ceilDiv(width, MAX_DECODE_WIDTH),
+          Math.ceilDiv(height, MAX_DECODE_HEIGHT));
+      ImageReadParam param = reader.getDefaultReadParam();
+      param.setSourceSubsampling(subsampling, subsampling, 0, 0);
+      // each pass re-processes the whole image; caps CPU for progressive JPEGs crafted with thousands of scans
+      param.setSourceProgressivePasses(0, MAX_DECODE_PASSES);
+
+      decodedImage = reader.read(0, param);
     } catch (IOException e) {
       throw new ValidationException("Failed to decode input image", e);
     } finally {
@@ -125,14 +163,7 @@ public class DataRequestLogoService {
   }
 
   private static void validateImageDimensions(long width, long height) {
-    long pixels;
-    try {
-      pixels = Math.multiplyExact(width, height);
-    } catch (ArithmeticException _) {
-      throw new ValidationException("Input image dimensions too large");
-    }
-
-    if (width > MAX_INPUT_WIDTH || height > MAX_INPUT_HEIGHT || pixels > MAX_INPUT_PIXELS) {
+    if (width > MAX_INPUT_WIDTH || height > MAX_INPUT_HEIGHT) {
       throw new ValidationException("Input image dimensions too large");
     }
   }

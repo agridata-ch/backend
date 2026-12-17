@@ -1,4 +1,4 @@
-### Prerequisite: reset the test data (state of BIO_SUISSE_02 is ACTIVE afterwards)
+### Prerequisite: reset the test data (state of JP09 is ACTIVE afterwards)
 POST {{baseUrl}}/test-data/reset
 Authorization: Bearer {{$auth.token("admin")}}
 Content-Type: application/json
@@ -9,7 +9,7 @@ Content-Type: application/json
   });
 %}
 
-### 1. Data transfer works for the active data request (consent of CHE103000001 exists only for BIO_SUISSE_02)
+### 1. Data transfer works for the active data request (consent of CHE103000001 for this product exists only for JP09)
 GET {{baseUrl}}/data-transfer/v2/product/085e4b72-964d-4bd5-a3c9-224d8c5585af/data?uid=CHE103000001&year=2024
 Authorization: Bearer {{$auth.token("consumer")}}
 
@@ -20,7 +20,7 @@ Authorization: Bearer {{$auth.token("consumer")}}
 %}
 
 ### 2. Admin pauses the data request
-PUT {{baseUrl}}/agreement/v1/data-requests/81ae8571-9497-413a-99c5-237e72621ca7/status
+PUT {{baseUrl}}/agreement/v1/data-requests/00000000-9497-413a-99c5-237e72621ca7/status
 Authorization: Bearer {{$auth.token("admin")}}
 Content-Type: application/json
 
@@ -44,7 +44,7 @@ Authorization: Bearer {{$auth.token("consumer")}}
 %}
 
 ### 4. Consumer must not reactivate
-PUT {{baseUrl}}/agreement/v1/data-requests/81ae8571-9497-413a-99c5-237e72621ca7/status
+PUT {{baseUrl}}/agreement/v1/data-requests/00000000-9497-413a-99c5-237e72621ca7/status
 Authorization: Bearer {{$auth.token("consumer")}}
 Content-Type: application/json
 
@@ -57,7 +57,7 @@ Content-Type: application/json
 %}
 
 ### 5. Admin reactivates the data request
-PUT {{baseUrl}}/agreement/v1/data-requests/81ae8571-9497-413a-99c5-237e72621ca7/status
+PUT {{baseUrl}}/agreement/v1/data-requests/00000000-9497-413a-99c5-237e72621ca7/status
 Authorization: Bearer {{$auth.token("admin")}}
 Content-Type: application/json
 

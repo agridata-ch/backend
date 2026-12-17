@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -39,11 +40,12 @@ class UnboundBurBasedPostValidationFlowTest {
   private static final String CONSUMER_BLV_WITHOUT_UID_CONSUMER_UID = Uid.CHE403244345.name();
 
   private static final Identifier<DataProductEntity> PRODUCT_BUR_BASED = DataProduct.UUID_6319423C;
+  private static final Identifier<DataProductEntity> PRODUCT_WITH_DATE_PLACEHOLDERS = DataProduct.UUID_2F28D2EC;
 
   WireMock wireMock;
 
   static Stream<Arguments> testCases() {
-    // Consents GRANTED for data request 218bca06: CHE101000001/99910002, CHE101000001/99910003, CHE103000001/99930004
+    // Consents GRANTED for data request UG75: CHE101000001/99910002, CHE103000001/99930004 (CHE101000001/99910003 is WITHDRAWN)
     record Case(String desc, List<String> burs, Map<String, String> params, int status, String msg) {
     }
 
@@ -53,10 +55,10 @@ class UnboundBurBasedPostValidationFlowTest {
 
         new Case("single BUR 99910002 with consent",
             List.of(Bur.CODE_99910002.getCode()), Map.of(), 200, null),
-        new Case("single BUR 99910003 with consent",
-            List.of(Bur.CODE_99910003.getCode()), Map.of(), 200, null),
+        new Case("single BUR 99930004 with consent",
+            List.of(Bur.CODE_99930004.getCode()), Map.of(), 200, null),
         new Case("two BURs, both with consent",
-            List.of(Bur.CODE_99910002.getCode(), Bur.CODE_99910003.getCode()), Map.of(), 200, null),
+            List.of(Bur.CODE_99910002.getCode(), Bur.CODE_99930004.getCode()), Map.of(), 200, null),
 
         // --- 200: no data (present-but-empty header), no consent check ----------------------------
 
@@ -74,17 +76,8 @@ class UnboundBurBasedPostValidationFlowTest {
             List.of(Bur.CODE_99910004.getCode()), Map.of(), 403,
             CONSENT_NOT_GRANTED_MSG + Bur.CODE_99910004.getCode()),
         new Case("one of multiple BURs has no consent",
-            List.of(Bur.CODE_99910003.getCode(), Bur.CODE_99910004.getCode()), Map.of(), 403,
-            CONSENT_NOT_GRANTED_MSG + Bur.CODE_99910004.getCode()),
-
-        // --- 403: consent outdated ----------------------------------------------------------------
-
-        // uid_bur_relation_since=2000-01-01 for all 218bca06 consents; BURs are date-filtered,
-        // so a historic requested date leaves the BURs without covering consent
-        new Case("all BUR consents outdated at historic date",
-            List.of(Bur.CODE_99910003.getCode(), Bur.CODE_99930004.getCode()),
-            Map.of("date", "1999-01-01"), 403,
-            CONSENT_NOT_GRANTED_MSG + String.join(", ", Bur.CODE_99910003.getCode(), Bur.CODE_99930004.getCode()))
+            List.of(Bur.CODE_99930004.getCode(), Bur.CODE_99910004.getCode()), Map.of(), 403,
+            CONSENT_NOT_GRANTED_MSG + Bur.CODE_99910004.getCode())
     );
 
     // Run all cases for both users: CONSUMER_BLV_1 (UID in token) and CONSUMER_BLV_WITHOUT_UID (no UID in token).
@@ -128,6 +121,51 @@ class UnboundBurBasedPostValidationFlowTest {
         .map(e -> "&" + e.getKey() + "=" + e.getValue())
         .collect(Collectors.joining());
     wireMock.verifyThat(1, WireMock.getRequestedFor(WireMock.urlEqualTo(expectedUrl)));
+  }
+
+  @Test
+  void givenDateParameterNotBoundByTemplate_whenProductRequested_thenDateIgnored() {
+    mockResponseHeaders(List.of(Bur.CODE_99910002.getCode()));
+
+    AuthTestUtils.requestAs(CONSUMER_BLV_1)
+        .pathParam("productId", PRODUCT_BUR_BASED.uuid())
+        .queryParam("eartagNumber", EARTAG_NUMBER)
+        .queryParam("recipientUid", RECIPIENT_UID)
+        .queryParam("date", "1999-01-01")
+        .when().get(DataTransferController.PATH + "/product/{productId}/data")
+        .then()
+        .statusCode(200);
+
+    wireMock.verifyThat(1, WireMock.getRequestedFor(WireMock.urlEqualTo(
+        "/tvd/animal-tracing/v1.0/animal/shared-data/cattle/" + EARTAG_NUMBER
+            + "?dataPackage=TVD_CattleDetailV1&recipientUid=" + RECIPIENT_UID)));
+  }
+
+  static Stream<Arguments> dateBoundCases() {
+    return Stream.of(
+        Arguments.of("2026-01-01T00:00:00", "2026-01-31T00:00:00", 200),
+        // uid_bur_relation_since=2000-01-01, so a historic period leaves the BUR without covering consent
+        Arguments.of("1999-01-01T00:00:00", "1999-12-31T00:00:00", 403));
+  }
+
+  @ParameterizedTest(name = "[{index}] {0} - {1} -> {2}")
+  @MethodSource("dateBoundCases")
+  void givenDateParameterBoundByTemplate_whenProductRequested_thenConsentCheckedForRequestedPeriod(
+      String dateTimeFrom, String dateTimeTo, int expectedStatus) {
+    mockResponseHeaders(List.of(Bur.CODE_99910002.getCode()));
+
+    var responseSpec = AuthTestUtils.requestAs(CONSUMER_BLV_1)
+        .pathParam("productId", PRODUCT_WITH_DATE_PLACEHOLDERS.uuid())
+        .queryParam("dateTimeFrom", dateTimeFrom)
+        .queryParam("dateTimeTo", dateTimeTo)
+        .queryParam("recipientUid", RECIPIENT_UID)
+        .when().get(DataTransferController.PATH + "/product/{productId}/data")
+        .then()
+        .statusCode(expectedStatus);
+
+    if (expectedStatus == 403) {
+      responseSpec.body("debugMessage", equalTo(CONSENT_NOT_GRANTED_MSG + Bur.CODE_99910002.getCode()));
+    }
   }
 
   void mockResponseHeaders(List<String> burs) {

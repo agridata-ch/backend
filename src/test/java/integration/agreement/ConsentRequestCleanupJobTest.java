@@ -1,9 +1,11 @@
 package integration.agreement;
 
+import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECLINED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_TERMINATED;
 import static ch.agridata.auditing.api.EntityTypeEnum.CONSENT_REQUEST;
 import static ch.agridata.auditing.persistence.AuditLogEntity.ActorTypeEnum.SYSTEM;
 import static ch.agridata.common.security.SystemActorEnum.CONSENT_REQUEST_CLEANUP_JOB;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.EN31_CHE101000001;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.agridata.agreement.job.ConsentRequestCleanupJob;
@@ -40,7 +42,7 @@ class ConsentRequestCleanupJobTest {
         .getResultList();
 
     assertThat(rows)
-        .hasSize(8)
+        .hasSize(5)
         .allSatisfy(row -> {
           assertThat(row[0]).isInstanceOf(UUID.class);
           assertThat(((LocalDateTime) row[1]).isAfter(dateTimeBeforeTermination));
@@ -58,23 +60,29 @@ class ConsentRequestCleanupJobTest {
         auditLogTestUtils.getLatestAuditLogEntry(2),
         auditLogTestUtils.getLatestAuditLogEntry(3),
         auditLogTestUtils.getLatestAuditLogEntry(4),
-        auditLogTestUtils.getLatestAuditLogEntry(5),
-        auditLogTestUtils.getLatestAuditLogEntry(6),
-        auditLogTestUtils.getLatestAuditLogEntry(7)
+        auditLogTestUtils.getLatestAuditLogEntry(5)
     );
+    assertThat(latestLogs).doesNotContainNull();
+    assertThat(auditLogTestUtils.getLatestAuditLogEntry(6)).isNull();
+    assertThat(latestLogs.stream().map(AuditLogEntity::getRequestId).distinct()).hasSize(1);
 
-    assertThat(latestLogs)
-        .doesNotContainNull()
-        .allSatisfy(this::assertTerminationAuditEntry);
-
-    assertThat(latestLogs.stream()
+    var terminationLogs = latestLogs.stream()
+        .filter(log -> CONSENT_REQUEST_TERMINATED.name().equals(log.getActionCode()))
+        .toList();
+    assertThat(terminationLogs).allSatisfy(this::assertTerminationAuditEntry);
+    assertThat(terminationLogs.stream()
         .map(AuditLogEntity::getEntityId)
         .toList())
         .containsExactlyInAnyOrderElementsOf(affectedIds);
 
-    assertThat(latestLogs.stream().map(AuditLogEntity::getRequestId).distinct()).hasSize(1);
-
-    assertThat(auditLogTestUtils.getLatestAuditLogEntry(8)).isNull();
+    // EN31: only the DECLINED BUR A99910004 of CHE101000001 stays active, so its UID consent request follows it
+    assertThat(latestLogs)
+        .filteredOn(log -> !CONSENT_REQUEST_TERMINATED.name().equals(log.getActionCode()))
+        .singleElement()
+        .satisfies(log -> {
+          assertThat(log.getEntityId()).isEqualTo(EN31_CHE101000001.uuid());
+          assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_DECLINED.name());
+        });
   }
 
   private void assertTerminationAuditEntry(AuditLogEntity log) {

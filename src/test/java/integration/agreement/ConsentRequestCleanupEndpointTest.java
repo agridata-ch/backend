@@ -47,7 +47,7 @@ class ConsentRequestCleanupEndpointTest {
     var today = LocalDate.now();
     assertThat(result.fromInclusive()).isEqualTo(today.minusDays(2));
     assertThat(result.toInclusive()).isEqualTo(today.minusDays(1));
-    assertThat(result.terminatedConsentRequestCount()).isEqualTo(8L);
+    assertThat(result.terminatedConsentRequestCount()).isEqualTo(5L);
     assertThat(result.durationMs()).isNotNegative();
 
     List<Object[]> rows = em.createNativeQuery("""
@@ -59,7 +59,7 @@ class ConsentRequestCleanupEndpointTest {
         .getResultList();
 
     assertThat(rows)
-        .hasSize(8)
+        .hasSize(5)
         .allSatisfy(row -> {
           assertThat(((LocalDateTime) row[1]).isAfter(dateTimeBeforeTermination)).isTrue();
           assertThat(row[2]).isEqualTo(CONSENT_REQUEST_CLEANUP_JOB.getUserId());
@@ -76,7 +76,7 @@ class ConsentRequestCleanupEndpointTest {
         .find("actionCode", CONSENT_REQUEST_TERMINATED.name())
         .list();
 
-    assertThat(terminationEntries).hasSize(8);
+    assertThat(terminationEntries).hasSize(5);
     assertThat(terminationEntries)
         .extracting(AuditLogEntity::getEntityId)
         .doesNotContainNull();

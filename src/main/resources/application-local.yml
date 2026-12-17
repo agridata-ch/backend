@@ -1,8 +1,10 @@
 agridata:
   base-url: http://localhost:4200
-  email:
-    enabled: true
-    sender-address: support@local.agridata.ch
+  aws:
+    email-sender-address: support@local.agridata.ch
+  user:
+    uid-authorization:
+      min-relation-age: P14D
   agreement:
     contract-bucket-name: contracts
     otp:
@@ -17,8 +19,6 @@ agridata:
   bur-register:
     username: agridata
     password: secret
-  tvd-equid-owner-dropdown:
-    enabled: true
 quarkus:
   aws:
     devservices:

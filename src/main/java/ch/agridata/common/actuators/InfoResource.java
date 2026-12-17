@@ -28,7 +28,7 @@ public class InfoResource {
   @ConfigProperty(name = "quarkus.application.name")
   String appName;
 
-  @ConfigProperty(name = "quarkus.application.version", defaultValue = "dev")
+  @ConfigProperty(name = "quarkus.application.version")
   String version;
 
   @GET

@@ -51,7 +51,7 @@ import org.eclipse.microprofile.faulttolerance.Timeout;
 @Slf4j
 public class FarmerUidProvider {
 
-  @ConfigProperty(name = "agridata.user.uid-authorization.min-relation-age", defaultValue = "P14D")
+  @ConfigProperty(name = "agridata.user.uid-authorization.min-relation-age")
   Duration minRelationAge;
 
   private final AgisApi agisApi;

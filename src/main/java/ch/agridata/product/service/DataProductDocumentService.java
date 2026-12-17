@@ -47,7 +47,7 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 @RequiredArgsConstructor
 public class DataProductDocumentService {
 
-  @ConfigProperty(name = "agridata.product.documents.max-size-bytes", defaultValue = "10485760")
+  @ConfigProperty(name = "agridata.product.documents.max-size-bytes")
   long maxSizeBytes;
 
   private static final long LONG_POLL_TIMEOUT_MILLIS = 10_000;

@@ -119,10 +119,11 @@ Role: `agridata.ch.Agridata_Einwilliger`
 
 Role: `agridata.ch.Agridata_Datenanbieter`
 
-| Username   | UID                | loginid |
-|------------|--------------------|---------|
-| provider-1 | CHE113614519 (BLW) | 3477553 |
-| provider-2 | CHE113614519 (BLW) | 3477586 |
+| Username             | UID                      | loginid |
+|----------------------|--------------------------|---------|
+| provider-1           | CHE113614519 (BLW)       | 3477553 |
+| provider-2           | CHE113614519 (BLW)       | 3477586 |
+| provider-identitas-1 | CHE105031830 (Identitas) | 3477596 |
 
 ### Data Consumers
 

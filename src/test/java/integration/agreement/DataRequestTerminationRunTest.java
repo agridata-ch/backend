@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 @ConnectWireMock
 class DataRequestTerminationRunTest {
 
-  /** Data requests in the seed data (afterMigrate__testData.sql) that are already past their termination period. */
+  /** Data requests in the seed data (afterMigrate__testData.sql) that are already past their termination period (MN42). */
   private static final int SEEDED_EXPIRED = 1;
 
   private static final String TERMINATION_PATH = DataRequestController.PATH_V1 + "/termination";
@@ -64,17 +64,17 @@ class DataRequestTerminationRunTest {
 
   @Test
   void givenExpiredTerminationPeriod_whenTriggered_thenTerminatedAndAuditedAsSystem() {
-    terminationPendingUntil(DataRequest.BIO_SUISSE_01, LocalDate.now().minusDays(1));
+    terminationPendingUntil(DataRequest.BK68, LocalDate.now().minusDays(1));
 
     AuthTestUtils.requestAs(ADMIN).when().post(TERMINATION_PATH)
         .then().statusCode(200)
         .body("terminatedCount", equalTo(SEEDED_EXPIRED + 1))
         .body("failedCount", equalTo(0));
 
-    assertThat(stateOf(DataRequest.BIO_SUISSE_01)).isEqualTo(DataRequestStateEnum.TERMINATED.name());
+    assertThat(stateOf(DataRequest.BK68)).isEqualTo(DataRequestStateEnum.TERMINATED.name());
     // the seeded expired request is terminated in the same run, so the audit entry is one of the latest entries
     assertThat(List.of(auditLogTestUtils.getLatestAuditLogEntry(0), auditLogTestUtils.getLatestAuditLogEntry(1)))
-        .filteredOn(log -> DataRequest.BIO_SUISSE_01.uuid().equals(log.getEntityId()))
+        .filteredOn(log -> DataRequest.BK68.uuid().equals(log.getEntityId()))
         .singleElement()
         .satisfies(log -> {
           assertThat(log.getActionCode()).isEqualTo(ActionEnum.DATA_REQUEST_TERMINATED.name());
@@ -84,33 +84,33 @@ class DataRequestTerminationRunTest {
 
   @Test
   void givenExpiredTerminationPeriod_whenScheduledJobRuns_thenTerminated() {
-    terminationPendingUntil(DataRequest.BIO_SUISSE_01, LocalDate.now().minusDays(1));
+    terminationPendingUntil(DataRequest.BK68, LocalDate.now().minusDays(1));
 
     job.run();
 
-    assertThat(stateOf(DataRequest.BIO_SUISSE_01)).isEqualTo(DataRequestStateEnum.TERMINATED.name());
+    assertThat(stateOf(DataRequest.BK68)).isEqualTo(DataRequestStateEnum.TERMINATED.name());
   }
 
   @Test
   void givenTerminationPeriodEndingToday_whenTriggered_thenNotTerminatedBecauseLastDayIsInclusive() {
-    terminationPendingUntil(DataRequest.BIO_SUISSE_01, LocalDate.now());
+    terminationPendingUntil(DataRequest.BK68, LocalDate.now());
 
     AuthTestUtils.requestAs(ADMIN).when().post(TERMINATION_PATH)
         .then().statusCode(200)
         .body("terminatedCount", equalTo(SEEDED_EXPIRED));
 
-    assertThat(stateOf(DataRequest.BIO_SUISSE_01)).isEqualTo(DataRequestStateEnum.TERMINATION_PENDING.name());
+    assertThat(stateOf(DataRequest.BK68)).isEqualTo(DataRequestStateEnum.TERMINATION_PENDING.name());
   }
 
   @Test
   void givenRunningTerminationPeriod_whenTriggered_thenNotTerminated() {
-    terminationPendingUntil(DataRequest.BIO_SUISSE_01, LocalDate.now().plusDays(1));
+    terminationPendingUntil(DataRequest.BK68, LocalDate.now().plusDays(1));
 
     AuthTestUtils.requestAs(ADMIN).when().post(TERMINATION_PATH)
         .then().statusCode(200)
         .body("terminatedCount", equalTo(SEEDED_EXPIRED));
 
-    assertThat(stateOf(DataRequest.BIO_SUISSE_01)).isEqualTo(DataRequestStateEnum.TERMINATION_PENDING.name());
+    assertThat(stateOf(DataRequest.BK68)).isEqualTo(DataRequestStateEnum.TERMINATION_PENDING.name());
   }
 
   @Test
@@ -125,19 +125,19 @@ class DataRequestTerminationRunTest {
 
   @Test
   void givenOneRequestFails_whenTriggered_thenOthersAreStillTerminated() {
-    terminationPendingUntil(DataRequest.BIO_SUISSE_01, LocalDate.now().minusDays(1));
-    terminationPendingUntil(DataRequest.BIO_SUISSE_02, LocalDate.now().minusDays(1));
+    terminationPendingUntil(DataRequest.BK68, LocalDate.now().minusDays(1));
+    terminationPendingUntil(DataRequest.JP09, LocalDate.now().minusDays(1));
     doThrow(new IllegalStateException("simulated failure"))
         .when(dataRequestStateService)
-        .transitionToTerminated(argThat(entity -> entity != null && DataRequest.BIO_SUISSE_01.uuid().equals(entity.getId())));
+        .transitionToTerminated(argThat(entity -> entity != null && DataRequest.BK68.uuid().equals(entity.getId())));
 
     AuthTestUtils.requestAs(ADMIN).when().post(TERMINATION_PATH)
         .then().statusCode(200)
         .body("terminatedCount", equalTo(SEEDED_EXPIRED + 1))
         .body("failedCount", equalTo(1));
 
-    assertThat(stateOf(DataRequest.BIO_SUISSE_01)).isEqualTo(DataRequestStateEnum.TERMINATION_PENDING.name());
-    assertThat(stateOf(DataRequest.BIO_SUISSE_02)).isEqualTo(DataRequestStateEnum.TERMINATED.name());
+    assertThat(stateOf(DataRequest.BK68)).isEqualTo(DataRequestStateEnum.TERMINATION_PENDING.name());
+    assertThat(stateOf(DataRequest.JP09)).isEqualTo(DataRequestStateEnum.TERMINATED.name());
   }
 
   private void terminationPendingUntil(Identifier<DataRequestEntity> dataRequest, LocalDate until) {

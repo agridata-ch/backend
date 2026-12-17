@@ -7,6 +7,7 @@ import static integration.testutils.TestDataIdentifiers.Uid.CHE102000002;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE103000001;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE103000002;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE104000002;
+import static integration.testutils.TestDataIdentifiers.Uid.CHE105031830;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE110013660;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE113614519;
 import static integration.testutils.TestDataIdentifiers.Uid.CHE403244345;
@@ -143,7 +144,7 @@ public enum TestUserEnum {
   PROVIDER_1(
       "provider-1",
       "Anna",
-      "Provider",
+      "AGIS BLW",
       List.of(CHE113614519),
       "3477553",
       null
@@ -151,9 +152,17 @@ public enum TestUserEnum {
   PROVIDER_2(
       "provider-2",
       "Lena",
-      "Provider",
+      "BLW",
       List.of(),
       "3477586",
+      null
+  ),
+  PROVIDER_IDENTITAS_1(
+      "provider-identitas-1",
+      "Matthias",
+      "Identitas",
+      List.of(CHE105031830),
+      "3477596",
       null
   ),
   CONSUMER_PROVIDER(
@@ -166,7 +175,7 @@ public enum TestUserEnum {
   ),
   SUPPORT(
       "support",
-      "Sep",
+      "Chris",
       "Support",
       List.of(),
       "3477555",
@@ -183,7 +192,7 @@ public enum TestUserEnum {
   ADMIN(
       "admin",
       "Beat",
-      "Admin",
+      "Admin AV",
       List.of(),
       "3477554",
       null

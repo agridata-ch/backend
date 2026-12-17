@@ -1,6 +1,6 @@
 package integration.testutils;
 
-import static integration.testutils.TestDataIdentifiers.ConsentRequest.BIO_SUISSE_01_CHE101000001;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.BK68_CHE101000001;
 import static integration.testutils.TestUserEnum.ADMIN;
 import static integration.testutils.TestUserEnum.SUPPORT;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,11 +52,11 @@ class TestDataExecuteTest {
   void givenValidSqlFile_whenExecuteUpload_thenStatementIsApplied() {
     Boolean before =
         (Boolean)
-            entityManager.createNativeQuery("SELECT archived FROM consent_request WHERE id = '" + BIO_SUISSE_01_CHE101000001 + "'::uuid")
+            entityManager.createNativeQuery("SELECT archived FROM consent_request WHERE id = '" + BK68_CHE101000001 + "'::uuid")
                 .getSingleResult();
     assertThat(before).isFalse();
 
-    String sql = "UPDATE consent_request SET archived = true WHERE id = '" + BIO_SUISSE_01_CHE101000001 + "'";
+    String sql = "UPDATE consent_request SET archived = true WHERE id = '" + BK68_CHE101000001 + "'";
     byte[] bytes = sql.getBytes(StandardCharsets.UTF_8);
 
     AuthTestUtils.requestAs(ADMIN)
@@ -70,7 +70,7 @@ class TestDataExecuteTest {
 
     Boolean after =
         (Boolean)
-            entityManager.createNativeQuery("SELECT archived FROM consent_request WHERE id = '" + BIO_SUISSE_01_CHE101000001 + "'::uuid")
+            entityManager.createNativeQuery("SELECT archived FROM consent_request WHERE id = '" + BK68_CHE101000001 + "'::uuid")
                 .getSingleResult();
     assertThat(after).isTrue();
   }

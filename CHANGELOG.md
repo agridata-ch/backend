@@ -1,3 +1,62 @@
+## [1.25.0-rc.8](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.7...v1.25.0-rc.8) (2026-12-16)
+
+### Bug Fixes
+
+* **datatransfer:** add FilterRequestParametersTask ([9cb1bbe](https://github.com/agridata-ch/backend/commit/9cb1bbef3a19c3fc21a677dda21fd9952389d82c)), closes [DIGIB2-1970](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1970) [DIGIB2-1977](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1977)
+
+## [1.25.0-rc.7](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.6...v1.25.0-rc.7) (2026-12-16)
+
+### Bug Fixes
+
+* **agreement:** strengthen logo-upload-security ([dd849cb](https://github.com/agridata-ch/backend/commit/dd849cb4da3fb4bef9f404a9f6c6f208a2b6fb22)), closes [DIGIB2-1990](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1990) [DIGIB2-1974](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1974)
+
+## [1.25.0-rc.6](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.5...v1.25.0-rc.6) (2026-12-16)
+
+### Features
+
+* **data-request:** hide terminated data- and linked consent-requests from producer ([fe492b4](https://github.com/agridata-ch/backend/commit/fe492b4840ea163b30936093ec7cf55701311fe8)), closes [DIGIB2-336](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-336)
+
+### Bug Fixes
+
+* **cicd:** fix occasional 429 in ci ([3f13695](https://github.com/agridata-ch/backend/commit/3f13695886c03752a160c244049268a5ae146e99)), closes [DIGIB2-XXX](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-XXX)
+* **deps:** update dependencies ([9ce57d1](https://github.com/agridata-ch/backend/commit/9ce57d1bfc2639cc8bb5e537a036ea9d20c169ef)), closes [DIGIB2-1934](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1934)
+
+## [1.25.0-rc.5](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.4...v1.25.0-rc.5) (2026-12-15)
+
+### Features
+
+* **consent-request:** allow reopening of consent-request ([59a0f0d](https://github.com/agridata-ch/backend/commit/59a0f0d2693362bb654d581c82fde7fa7e5e0620)), closes [DIGIB2-1918](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1918)
+
+## [1.25.0-rc.4](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.3...v1.25.0-rc.4) (2026-12-12)
+
+### Features
+
+* **cicd:** security hardening ([9efab2e](https://github.com/agridata-ch/backend/commit/9efab2ec837d209e6b776ebe0319639a24bd8d2a))
+
+## [1.25.0-rc.3](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.2...v1.25.0-rc.3) (2026-12-10)
+
+### Features
+
+* **config:** harmonize config keys and remove feature ([6c44657](https://github.com/agridata-ch/backend/commit/6c4465794653e0b181cd7800c54f91d63b653b91)), closes [DIGIB2-1922](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1922)
+
+## [1.25.0-rc.2](https://github.com/agridata-ch/backend/compare/v1.25.0-rc.1...v1.25.0-rc.2) (2026-12-08)
+
+### Features
+
+* **user:** update phone prefix, add mobile to test data,add mobile sorting/filtering ([5cf75f7](https://github.com/agridata-ch/backend/commit/5cf75f781f7bf4a1cac30fa066a9d47e23f43767)), closes [DIGIB2-1470](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1470)
+
+## [1.25.0-rc.1](https://github.com/agridata-ch/backend/compare/v1.24.1-rc.1...v1.25.0-rc.1) (2026-12-07)
+
+### Features
+
+* **agreement:** update testing data ([a6a1f33](https://github.com/agridata-ch/backend/commit/a6a1f33e68fc26451548ec617b66d21e760f9ded)), closes [DIGIB2-1746](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1746)
+
+## [1.24.1-rc.1](https://github.com/agridata-ch/backend/compare/v1.24.0...v1.24.1-rc.1) (2026-12-07)
+
+### Bug Fixes
+
+* **trivy:** fix trivy vulnerabilities ([35c31f2](https://github.com/agridata-ch/backend/commit/35c31f285fd6797e37319866682d8cda15119557))
+
 ## [1.24.0](https://github.com/agridata-ch/backend/compare/v1.23.0...v1.24.0) (2026-12-03)
 
 ### Features

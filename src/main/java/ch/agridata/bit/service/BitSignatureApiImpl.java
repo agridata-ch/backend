@@ -76,10 +76,10 @@ public class BitSignatureApiImpl implements BitSignatureApi {
   @RestClient
   BitSignatureServiceRestClient restClient;
 
-  @ConfigProperty(name = "bit.signature.key-bearer")
+  @ConfigProperty(name = "agridata.bit.signature.key-bearer")
   String keyBearer;
 
-  @ConfigProperty(name = "bit.signature.profile")
+  @ConfigProperty(name = "agridata.bit.signature.profile")
   String profile;
 
   @Override

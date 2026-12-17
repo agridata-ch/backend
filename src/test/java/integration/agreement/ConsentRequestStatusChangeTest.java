@@ -4,6 +4,7 @@ import static ch.agridata.agreement.dto.ConsentRequestStateEnum.DECLINED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.GRANTED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.OPENED;
 import static ch.agridata.agreement.dto.ConsentRequestStateEnum.WITHDRAWN;
+import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECISION_REVERTED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_DECLINED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_GRANTED;
 import static ch.agridata.auditing.api.ActionEnum.CONSENT_REQUEST_REOPENED;
@@ -35,6 +36,8 @@ import lombok.RequiredArgsConstructor;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 @QuarkusTest
 @RequiredArgsConstructor
@@ -80,7 +83,8 @@ class ConsentRequestStatusChangeTest {
 
   @Test
   void givenGrantedConsentRequest_whenUpdatedToOpened_thenErrorReturned() {
-    var requestId = findConsentRequest(dto -> GRANTED.equals(dto.stateCode())).id();
+    // UID consent request without BUR consent requests, granted 10 days ago: reverting is only allowed within 30 seconds
+    var requestId = ConsentRequest.SQ83_CHE102000002.uuid();
 
     updateConsentRequestStatus(requestId, OPENED, 400);
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).isNull();
@@ -105,13 +109,13 @@ class ConsentRequestStatusChangeTest {
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
       assertThat(log.getEntityTypeCode()).isEqualTo(CONSENT_REQUEST.name());
       assertThat(log.getEntityId()).isEqualTo(updatedRequest.id());
-      assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_REOPENED.name());
+      assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_DECISION_REVERTED.name());
     });
   }
 
   @Test
   void givenOwningConsumer_whenConsentRequestWithdrawn_thenStatusOk() {
-    var requestId = ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid();
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
 
     updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
 
@@ -127,30 +131,71 @@ class ConsentRequestStatusChangeTest {
 
   @Test
   void givenOwningConsumer_whenLastActiveBurConsentRequestWithdrawn_thenUidConsentRequestWithdrawn() {
-    var burRequestId = ConsentRequest.BIO_SUISSE_01_CHE101000001_99910003.uuid();
-    var uidRequestId = ConsentRequest.BIO_SUISSE_01_CHE101000001.uuid();
+    // CHE101000001 also has a GRANTED BUR consent request (A99910006) whose UID-BUR relation has ended, which must be ignored
+    var burRequestId = ConsentRequest.EN31_CHE101000001_A99910004.uuid();
+    var uidRequestId = ConsentRequest.EN31_CHE101000001.uuid();
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, ConsentRequest.EN31_CHE101000001_A99910002.uuid(), WITHDRAWN, 204);
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, ConsentRequest.EN31_CHE101000001_A99910003.uuid(), WITHDRAWN, 204);
 
     updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, burRequestId, WITHDRAWN, 204);
 
     var loader = TestDataLoader.of(consentRequestRepository);
     assertThat(loader.load(burRequestId).getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.WITHDRAWN);
     assertThat(loader.load(uidRequestId).getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.WITHDRAWN);
+    assertThat(loader.load(ConsentRequest.EN31_CHE101000001_A99910006.uuid()).getStateCode())
+        .isEqualTo(ConsentRequestEntity.StateEnum.GRANTED);
   }
 
-  @Test
-  void givenWithdrawnConsentRequest_whenProducerUpdatesStatus_thenNotFound() {
-    var requestId = ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid();
+  @ParameterizedTest
+  @EnumSource(value = ConsentRequestStateEnum.class, names = {"GRANTED", "OPENED"})
+  void givenWithdrawnConsentRequest_whenProducerUpdatesStatus_thenNotFound(ConsentRequestStateEnum newStatus) {
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
     updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
 
-    updateConsentRequestStatus(requestId, GRANTED, 404);
+    // A withdrawn consent request is hidden from the producer, so the status endpoint must not find it either
+    updateConsentRequestStatus(requestId, newStatus, 404);
 
     var unchangedRequest = TestDataLoader.of(consentRequestRepository).load(requestId);
     assertThat(unchangedRequest.getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.WITHDRAWN);
   }
 
   @Test
+  void givenGrantedThenWithdrawnConsentRequest_whenProducerRevertsDecision_thenWithdrawalStands() {
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
+    updateConsentRequestStatus(requestId, GRANTED, 204);
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
+
+    // The producer's "undo" within the revert window must not reopen the consumer's withdrawal
+    updateConsentRequestStatus(requestId, OPENED, 404);
+
+    var unchangedRequest = TestDataLoader.of(consentRequestRepository).load(requestId);
+    assertThat(unchangedRequest.getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.WITHDRAWN);
+    assertThat(auditLogTestUtils.getLatestAuditLogEntry().getActionCode()).isEqualTo(CONSENT_REQUEST_WITHDRAWN.name());
+  }
+
+  @Test
+  void givenWithdrawnConsentRequest_whenConsumerReopens_thenOpenedAndReopeningAuditLogged() {
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, WITHDRAWN, 204);
+
+    updateConsentRequestStatusAs(CONSUMER_BIO_SUISSE, requestId, OPENED, 204);
+
+    assertReopened(requestId);
+  }
+
+  private void assertReopened(UUID requestId) {
+    var reopenedRequest = TestDataLoader.of(consentRequestRepository).load(requestId);
+    assertThat(reopenedRequest.getStateCode()).isEqualTo(ConsentRequestEntity.StateEnum.OPENED);
+    assertThat(auditLogTestUtils.getLatestAuditLogEntry()).satisfies(log -> {
+      assertThat(log.getEntityTypeCode()).isEqualTo(CONSENT_REQUEST.name());
+      assertThat(log.getEntityId()).isEqualTo(requestId);
+      assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_REOPENED.name());
+    });
+  }
+
+  @Test
   void givenOtherConsumer_whenConsentRequestWithdrawn_thenNotFound() {
-    var requestId = ConsentRequest.BIO_SUISSE_01_CHE102000001.uuid();
+    var requestId = ConsentRequest.JP09_CHE102000002.uuid();
 
     updateConsentRequestStatusAs(CONSUMER_IP_SUISSE, requestId, WITHDRAWN, 404);
 
@@ -167,13 +212,17 @@ class ConsentRequestStatusChangeTest {
         }).stream().filter(filter).findFirst().orElseThrow(NotFoundException::new);
   }
 
-  private void updateConsentRequestStatus(UUID id, ConsentRequestStateEnum newStatus,
-                                          int expectedStatusCode) {
+  private void updateConsentRequestStatus(
+      UUID id, ConsentRequestStateEnum newStatus,
+      int expectedStatusCode
+  ) {
     updateConsentRequestStatusAs(PRODUCER_B, id, newStatus, expectedStatusCode);
   }
 
-  private void updateConsentRequestStatusAs(TestUserEnum user, UUID id, ConsentRequestStateEnum newStatus,
-                                            int expectedStatusCode) {
+  private void updateConsentRequestStatusAs(
+      TestUserEnum user, UUID id, ConsentRequestStateEnum newStatus,
+      int expectedStatusCode
+  ) {
     AuthTestUtils.requestAs(user).contentType(ContentType.JSON)
         .body(String.format("\"%s\"", newStatus)).when()
         .put(ConsentRequestController.PATH + "/" + id + "/status")
