@@ -59,7 +59,7 @@ public class DataRequestEntity extends AuditableEntity {
   private UUID dataSourceSystemId;
 
   @NotNull
-  @Column(name = "human_friendly_id", length = 4, unique = true)
+  @Column(name = "human_friendly_id", length = 4)
   private String humanFriendlyId;
 
   @JdbcTypeCode(SqlTypes.JSON)
