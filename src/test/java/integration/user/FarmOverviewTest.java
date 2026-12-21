@@ -2,7 +2,6 @@ package integration.user;
 
 import static ch.agridata.user.dto.FarmTypeEnum.GANZJAHRESBETRIEB;
 import static ch.agridata.user.dto.FarmTypeEnum.PRODUKTIONSSTAETTE;
-import static integration.testutils.TestUserEnum.ADMIN;
 import static integration.testutils.TestUserEnum.PRODUCER_A;
 import static integration.testutils.TestUserEnum.PRODUCER_C;
 import static integration.testutils.TestUserEnum.PRODUCER_E;
@@ -74,15 +73,6 @@ class FarmOverviewTest {
   }
 
   @Test
-  void givenAdmin_whenGetFarmOverview_thenNameIsTakenFromAgis() {
-    var result = AuthTestUtils.requestAs(ADMIN).when().get(PATH, Uid.CHE103000001.name())
-        .then().statusCode(200).extract().as(FarmOverviewDto.class);
-
-    assertThat(result.company().name()).isEqualTo("Max Mustermann");
-    assertThat(result.farms()).extracting(FarmDto::bur).containsExactly(Bur.CODE_99930004.getCode());
-  }
-
-  @Test
   void givenEquidOwnerUid_whenGetFarmOverview_thenReturnCompanyWithoutFarms() {
     var result = AuthTestUtils.requestAs(PRODUCER_E).when().get(PATH, Uid.ZZZ199984068.name())
         .then().statusCode(200).extract().as(FarmOverviewDto.class);
@@ -92,14 +82,8 @@ class FarmOverviewTest {
   }
 
   @Test
-  void givenAdminAndUnknownUid_whenGetFarmOverview_thenNotFound() {
-    AuthTestUtils.requestAs(ADMIN).when().get(PATH, "CHE999999999")
-        .then().statusCode(404);
-  }
-
-  @Test
-  void givenAdminAndMalformedUid_whenGetFarmOverview_thenBadRequest() {
-    AuthTestUtils.requestAs(ADMIN).when().get(PATH, "garbage")
+  void givenMalformedUid_whenGetFarmOverview_thenBadRequest() {
+    AuthTestUtils.requestAs(PRODUCER_A).when().get(PATH, "garbage")
         .then().statusCode(400);
   }
 

@@ -151,22 +151,17 @@ public class UserController {
       description = "Retrieves the company and its authorized farms (BUR, KT_ID_B, farm type, address) for the given UID."
   )
   @Produces(MediaType.APPLICATION_JSON)
-  @RolesAllowed({PRODUCER_ROLE, SUPPORT_ROLE, ADMIN_ROLE})
-  @EnableActingRoleHolder
+  @RolesAllowed({PRODUCER_ROLE, SUPPORT_ROLE})
   public FarmOverviewDto getFarmOverview(
       @PathParam("uid")
       @Parameter(description = "UID of the company", example = "CHE123456789", required = true)
       @Pattern(regexp = UidValidation.UID_REGEX, message = UidValidation.UID_FORMAT_MESSAGE) String uid
   ) {
-    return switch (actingRoleHolder.getRole()) {
-      case ADMIN -> farmOverviewService.getFarmOverview(uid);
-      case PRODUCER, SUPPORT -> farmOverviewService.getFarmOverviewForProducer(
-          uid,
-          identity.getKtIdpOrImpersonatedKtIdP(),
-          identity.getAgateLoginIdOrImpersonatedAgateLoginId()
-      );
-      default -> throw new ForbiddenException();
-    };
+    return farmOverviewService.getFarmOverviewForProducer(
+        uid,
+        identity.getKtIdpOrImpersonatedKtIdP(),
+        identity.getAgateLoginIdOrImpersonatedAgateLoginId()
+    );
   }
 
   @GET
