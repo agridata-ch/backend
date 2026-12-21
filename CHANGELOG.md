@@ -1,3 +1,9 @@
+## [1.25.1-rc.1](https://github.com/agridata-ch/backend/compare/v1.25.0...v1.25.1-rc.1) (2026-12-21)
+
+### Bug Fixes
+
+* **data-request:** release humanFriendlyId once data-request are deleted ([76b6da3](https://github.com/agridata-ch/backend/commit/76b6da38c7c6ed559b02f84a155cdf41761a13c0)), closes [DIGIB2-1980](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1980)
+
 ## [1.25.0](https://github.com/agridata-ch/backend/compare/v1.24.0...v1.25.0) (2026-12-17)
 
 ### Features
