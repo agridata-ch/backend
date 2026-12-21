@@ -37,13 +37,6 @@ public class FarmOverviewService {
     return getFarmOverview(uid, authorizedUid.name());
   }
 
-  /**
-   * Returns the farm overview of any UID, without authorization check (admin use).
-   */
-  public FarmOverviewDto getFarmOverview(@NonNull String uid) {
-    return getFarmOverview(uid, null);
-  }
-
   private FarmOverviewDto getFarmOverview(String uid, @Nullable String knownName) {
     // AGIS only accepts UIDs starting with "CHE"; equid owners have a "ZZZ" UID from Identitas and no BURs.
     if (uid.startsWith("ZZZ")) {

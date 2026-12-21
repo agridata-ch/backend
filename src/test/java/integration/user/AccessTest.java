@@ -36,7 +36,7 @@ class AccessTest {
     );
     AccessTestUtils.assertForbiddenForAllExcept(
         GET,
-        UserController.PATH + "/uids/CHE101000001/farm-overview", PRODUCER_ROLE, SUPPORT_ROLE, ADMIN_ROLE
+        UserController.PATH + "/uids/CHE101000001/farm-overview", PRODUCER_ROLE, SUPPORT_ROLE
     );
     AccessTestUtils.assertForbiddenForAllExcept(
         GET,
