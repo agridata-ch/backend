@@ -19,19 +19,23 @@ import lombok.RequiredArgsConstructor;
  *   <li>Fetches BURs of farms that were deleted in AGIS within the same time window.</li>
  *   <li>Determines consent requests whose BUR–UID relationship must be terminated because
  *       the associated farm no longer exists.</li>
- *   <li>Terminates all affected consent requests in batches by setting {@code uidBurRelationUntil}.</li>
+ *   <li>Terminates the affected consent requests by setting {@code uidBurRelationUntil}, in one
+ *       transaction per producer of a data request (see {@link ConsentRequestTerminator}).</li>
  * </ul>
  *
  * <p>The service is designed to be safe for repeated execution: termination operations
- * are idempotent (only records with {@code uidBurRelationUntil = null} are affected) and
- * performed in batches to ensure scalability. Callers decide the window to evaluate; by default
- * (see {@link ConsentRequestCleanupRunner}) this is the last two completed days, but a caller may
- * pass an earlier window to catch up on days that were missed, e.g. after an outage.
+ * are idempotent (only records with {@code uidBurRelationUntil = null} are affected), so a consent
+ * request whose termination failed is picked up again by a later run whose window covers its AGIS
+ * mutation. Callers decide the window to evaluate; by default (see {@link ConsentRequestCleanupRunner})
+ * this is the last two completed days, but a caller may pass an earlier window to catch up on days
+ * that were missed, e.g. after an outage.
  *
  * <p>The evaluated time window and the number of terminated consent requests are reported back,
- * so that callers can surface the result of a run.
+ * so that callers can surface the result of a run. If any consent request could not be terminated,
+ * the run fails with an exception instead, after the consent requests of all other producers were
+ * terminated.
  *
- * @CommentLastReviewed 2026-09-08
+ * @CommentLastReviewed 2026-12-22
  */
 
 @ApplicationScoped
