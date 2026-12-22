@@ -50,7 +50,7 @@ public class EnsureValidConsentForProducerUidsTask implements UnaryOperator<Agri
 
   private Set<String> findUidsWithMissingConsent(Set<String> producerUids, List<UUID> validDataRequestIds) {
     Set<String> producerUidsWithGrantedConsent = consentRequestApi
-        .getGrantedConsentRequestsOfDataRequestsAndProducersUids(validDataRequestIds, producerUids.stream().toList())
+        .getGrantedUidBasedConsentRequestsOfDataRequestsAndProducersUids(validDataRequestIds, producerUids.stream().toList())
         .stream()
         .map(ConsentRequestFundamentalViewDto::dataProducerUid)
         .collect(Collectors.toSet());

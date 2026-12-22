@@ -130,7 +130,7 @@ class LegallyPermittedConsentTest {
     legallyPermittedService.awaitAllProcessed();
 
     // Otherwise EnsureValidConsentForProducerUidsTask re-enqueues the consent request on every fetch
-    assertThat(consentRequestApi.getGrantedConsentRequestsOfDataRequestsAndProducersUids(
+    assertThat(consentRequestApi.getGrantedUidBasedConsentRequestsOfDataRequestsAndProducersUids(
         List.of(DataRequest.FX54.uuid()), List.of(UID_BASED_PRODUCER_UID.name())))
         .extracting(ConsentRequestFundamentalViewDto::dataProducerUid)
         .containsExactly(UID_BASED_PRODUCER_UID.name());

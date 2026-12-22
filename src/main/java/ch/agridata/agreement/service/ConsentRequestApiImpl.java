@@ -26,9 +26,9 @@ public class ConsentRequestApiImpl implements ConsentRequestApi {
   }
 
   @Override
-  public List<ConsentRequestFundamentalViewDto> getGrantedConsentRequestsOfDataRequestsAndProducersUids(List<UUID> dataRequestIds,
+  public List<ConsentRequestFundamentalViewDto> getGrantedUidBasedConsentRequestsOfDataRequestsAndProducersUids(List<UUID> dataRequestIds,
                                                                                                         List<String> producerUids) {
-    return consentRequestQueryService.getGrantedConsentRequestsOfDataRequestsAndProducersUids(dataRequestIds, producerUids);
+    return consentRequestQueryService.getGrantedUidBasedConsentRequestsOfDataRequestsAndProducersUids(dataRequestIds, producerUids);
   }
 
   @Override
