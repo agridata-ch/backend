@@ -1,6 +1,7 @@
 package ch.agridata.datatransferv2.service.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.agridata.datatransferv2.service.AgridataContext;
 import ch.agridata.datatransferv2.service.FlowEnum;
@@ -8,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ResolveRequestedProducerUidTaskTest {
 
@@ -37,6 +40,15 @@ class ResolveRequestedProducerUidTaskTest {
     var result = task.apply(context);
 
     assertThat(result.getProducerUids()).containsExactly(differentUid);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"=1+1", "CHE123;456", "CHE12345678", "CHE1234567890", "CHE123456789\n", "che123456789"})
+  void givenInvalidUid_whenApply_thenRejected(String invalidUid) {
+    var context = createContextWithUid(invalidUid);
+
+    assertThatThrownBy(() -> task.apply(context)).isInstanceOf(IllegalArgumentException.class);
+    assertThat(context.getProducerUids()).isNullOrEmpty();
   }
 
   private AgridataContext createContextWithUid(String uid) {
