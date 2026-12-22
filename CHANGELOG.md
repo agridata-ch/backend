@@ -1,3 +1,9 @@
+## [1.26.0-rc.1](https://github.com/agridata-ch/backend/compare/v1.25.1-rc.2...v1.26.0-rc.1) (2026-12-22)
+
+### Features
+
+* **cicd:** adjust reusable__deploy.yml to avoid multiple approvals ([13f92e2](https://github.com/agridata-ch/backend/commit/13f92e2569a80c7dbdb96d4223d536b2495e6310))
+
 ## [1.25.1-rc.2](https://github.com/agridata-ch/backend/compare/v1.25.1-rc.1...v1.25.1-rc.2) (2026-12-22)
 
 ### Bug Fixes
