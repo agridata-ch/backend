@@ -47,10 +47,12 @@ public class ConsentRequestFundamentalViewRepository extends BaseSearchRepositor
     ).list();
   }
 
-  public List<ConsentRequestFundamentalViewEntity> findGrantedByDataRequestIdsAndDataProducerUids(
+  public List<ConsentRequestFundamentalViewEntity> findGrantedUidBasedByDataRequestIdsAndDataProducerUids(
       List<UUID> dataRequestIds, List<String> dataProducerUids) {
     return find(
-        "dataRequestId IN :dataRequestIds and dataProducerUid IN :dataProducerUids and stateCode IN :stateCodes",
+        // Only the UID consent request decides, as BUR consent requests keep GRANTED even after their UID-BUR relation ended
+        "dataRequestId IN :dataRequestIds and dataProducerUid IN :dataProducerUids and dataProducerBur is null "
+            + "and stateCode IN :stateCodes",
         Map.of(
             "dataRequestIds", dataRequestIds,
             "dataProducerUids", dataProducerUids,

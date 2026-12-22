@@ -177,11 +177,12 @@ public class ConsentRequestQueryService {
         .toList();
   }
 
-  public List<ConsentRequestFundamentalViewDto> getGrantedConsentRequestsOfDataRequestsAndProducersUids(
+  public List<ConsentRequestFundamentalViewDto> getGrantedUidBasedConsentRequestsOfDataRequestsAndProducersUids(
       List<UUID> dataRequestIds,
       List<String> producerUids
   ) {
-    return consentRequestFundamentalViewRepository.findGrantedByDataRequestIdsAndDataProducerUids(dataRequestIds, producerUids).stream()
+    return consentRequestFundamentalViewRepository.findGrantedUidBasedByDataRequestIdsAndDataProducerUids(dataRequestIds, producerUids)
+        .stream()
         .map(consentRequestMapper::toConsentRequestFundamentalViewDto)
         .toList();
   }
