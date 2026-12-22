@@ -1,11 +1,15 @@
 package ch.agridata.agreement.service;
 
+import ch.agridata.agreement.persistence.ConsentRequestEntity;
 import ch.agridata.agreement.persistence.ConsentRequestRepository;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>Deleted farms, where the associated BUR no longer exists.</li>
  * </ul>
  *
- * <p>Termination is performed in batches by delegating to repository methods
+ * <p>Termination is performed by delegating to repository methods
  * that update the persistence layer and return the affected records. The
  * service ensures that:
  * <ul>
@@ -35,10 +39,15 @@ import lombok.extern.slf4j.Slf4j;
  * <p>For auditability and operational transparency, the service logs each
  * terminated consent request together with its BUR–UID pair.
  *
- * <p>The entire operation runs within a single transaction to guarantee
- * consistency between identification and termination of affected records.
+ * <p>The consent requests of each producer of a data request are terminated, audited and synced with
+ * their UID consent request in their own transaction, so that a failure for one producer does not keep
+ * the consent requests of the others active. They are grouped by producer so that the UID consent
+ * request is synced once, after all its terminated BUR consent requests. If anything fails for a producer,
+ * all its consent requests stay unchanged and are picked up again by a later run whose window covers their
+ * AGIS mutation. If any consent request failed, the run ends with an exception after all others were
+ * processed, so that it is not reported as successful.
  *
- * @CommentLastReviewed 2026-03-02
+ * @CommentLastReviewed 2026-12-22
  */
 
 @ApplicationScoped
@@ -51,39 +60,91 @@ public class ConsentRequestTerminator {
   private final AuditingService auditingService;
   private final ConsentRequestSyncService consentRequestSyncService;
 
-  @Transactional
   public long terminateFor(
       List<ConsentRequestRepository.BurUidPair> ownerships,
       List<String> deletedBurs,
       int batchSize
   ) {
-    List<UUID> ownershipIds =
-        consentRequestRepository.findIdsToTerminateByChangedFarmOwnerships(ownerships);
-
-    List<UUID> deletionIds =
-        consentRequestRepository.findIdsToTerminateByDataProducerBurs(deletedBurs, batchSize);
-
-    List<UUID> allIds = Stream.concat(ownershipIds.stream(), deletionIds.stream())
-        .distinct()
-        .toList();
+    List<UUID> allIds = QuarkusTransaction.requiringNew().call(
+        () -> Stream.concat(
+                consentRequestRepository.findIdsToTerminateByChangedFarmOwnerships(ownerships).stream(),
+                consentRequestRepository.findIdsToTerminateByDataProducerBurs(deletedBurs, batchSize).stream()
+            )
+            .distinct()
+            .toList()
+    );
 
     if (allIds.isEmpty()) {
       return 0;
     }
 
+    var idsByProducer = QuarkusTransaction.requiringNew().call(() -> groupIdsByProducer(allIds, batchSize));
     LocalDateTime terminatedAt = LocalDateTime.now(clock);
 
-    // Log what actually changed
-    var terminated = consentRequestRepository.terminateByIdsReturningPairs(allIds, batchSize, terminatedAt);
-
-    if (!terminated.isEmpty()) {
-      terminated.forEach(t -> {
-        log.info("terminated consent request id={} bur={} uid={}", t.getId(), t.getDataProducerBur(), t.getDataProducerUid());
-        auditingService.logConsentRequestTermination(t.getId());
-        consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(t.getDataRequest().getId(), t.getDataProducerUid());
-      });
+    long terminatedCount = 0;
+    long failedCount = 0;
+    for (var entry : idsByProducer.entrySet()) {
+      try {
+        var terminated = QuarkusTransaction.requiringNew().call(
+            () -> terminateConsentRequestsOfProducer(entry.getKey(), entry.getValue(), batchSize, terminatedAt)
+        );
+        terminatedCount += terminated.size();
+        terminated.forEach(
+            t -> log.info("terminated consent request id={} bur={} uid={}", t.getId(), t.getDataProducerBur(), t.getDataProducerUid())
+        );
+      } catch (RuntimeException e) {
+        failedCount += entry.getValue().size();
+        log.error(
+            "failed to terminate consent requests ids={} of data request id={}", entry.getValue(), entry.getKey().dataRequestId(), e
+        );
+      }
     }
 
-    return terminated.size();
+    if (failedCount > 0) {
+      throw new IllegalStateException(
+          "failed to terminate %d of %d consent requests, %d terminated".formatted(failedCount, allIds.size(), terminatedCount)
+      );
+    }
+
+    return terminatedCount;
+  }
+
+  private Map<ProducerOfDataRequest, List<UUID>> groupIdsByProducer(List<UUID> ids, int batchSize) {
+    var idsByProducer = new LinkedHashMap<ProducerOfDataRequest, List<UUID>>();
+    for (int from = 0; from < ids.size(); from += batchSize) {
+      consentRequestRepository.find("id in ?1", ids.subList(from, Math.min(from + batchSize, ids.size()))).list()
+          .forEach(consentRequest -> idsByProducer
+              .computeIfAbsent(
+                  new ProducerOfDataRequest(consentRequest.getDataRequest().getId(), consentRequest.getDataProducerUid()),
+                  producer -> new ArrayList<>()
+              )
+              .add(consentRequest.getId()));
+    }
+    return idsByProducer;
+  }
+
+  /**
+   * Terminates all given consent requests before syncing the UID consent request once, so that the sync only sees the BUR consent
+   * requests that stay active.
+   */
+  private List<ConsentRequestEntity> terminateConsentRequestsOfProducer(
+      ProducerOfDataRequest producer,
+      List<UUID> ids,
+      int batchSize,
+      LocalDateTime terminatedAt
+  ) {
+    var terminated = consentRequestRepository.terminateByIdsReturningPairs(ids, batchSize, terminatedAt);
+    if (terminated.isEmpty()) {
+      return terminated;
+    }
+
+    terminated.forEach(t -> auditingService.logConsentRequestTermination(t.getId()));
+    consentRequestSyncService.syncUidConsentRequestStateWithBurConsentRequests(producer.dataRequestId(), producer.dataProducerUid());
+
+    return terminated;
+  }
+
+  private record ProducerOfDataRequest(UUID dataRequestId, String dataProducerUid) {
+
   }
 }
