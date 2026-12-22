@@ -1,3 +1,10 @@
+## [1.25.1-rc.2](https://github.com/agridata-ch/backend/compare/v1.25.1-rc.1...v1.25.1-rc.2) (2026-12-22)
+
+### Bug Fixes
+
+* **data-transfer:** make uid-consent-check only uid-based ([afab797](https://github.com/agridata-ch/backend/commit/afab7976d47064506bb919bfd3b8f21add6c2230)), closes [DIGIB2-1986](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1986)
+* **farm-overview:** remove admin permission ([a8f8a93](https://github.com/agridata-ch/backend/commit/a8f8a93808903835dc7449a1f279f159d1ef1209)), closes [DIGIB2-1996](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-1996)
+
 ## [1.25.1-rc.1](https://github.com/agridata-ch/backend/compare/v1.25.0...v1.25.1-rc.1) (2026-12-21)
 
 ### Bug Fixes
