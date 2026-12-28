@@ -1,5 +1,6 @@
 package ch.agridata.notification.service;
 
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.notification.dto.ResolvedNotificationTextsDto;
 import ch.agridata.notification.persistence.NotificationDispatchRepository;
 import ch.agridata.notification.persistence.NotificationInboxEntity;
@@ -46,7 +47,7 @@ public class NotificationProcessRecipientService {
   public RecipientProcessingResult processRecipient(UUID recipientId, ResolvedNotificationTextsDto resolvedNotificationTexts) {
 
     var recipient = recipientRepository.findByIdOptional(recipientId)
-        .orElseThrow(() -> new IllegalStateException("Recipient not found: " + recipientId));
+        .orElseThrow(() -> new TechnicalException("Recipient not found: " + recipientId));
 
     boolean inboxCreated = false;
     if (recipient.getUserId() != null && !inboxRepository.existsByRecipientId(recipientId)) {

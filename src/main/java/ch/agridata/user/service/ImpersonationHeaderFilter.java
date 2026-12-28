@@ -5,6 +5,7 @@ import static ch.agridata.common.utils.AuthenticationUtil.PRODUCER_ROLE;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
@@ -57,7 +58,7 @@ public class ImpersonationHeaderFilter implements ContainerRequestFilter, Contai
 
     if (!userInfo.rolesAtLastLogin().contains(PRODUCER_ROLE)) {
       resetImpersonation();
-      throw new IllegalArgumentException(
+      throw new ForbiddenException(
           "Not allowed to impersonate agateLoginId=" + impersonatedAgateLoginId
               + ". Only producer users can be impersonated");
     }

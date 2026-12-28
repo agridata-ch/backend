@@ -18,7 +18,7 @@ import ch.agridata.common.exceptions.ExternalWebServiceException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -114,15 +114,19 @@ class BurRegisterServiceTest {
 
   @Test
   void fault_isExternalWebServiceError() {
-    var errorResponse = mock(Response.class);
-    when(errorResponse.readEntity(String.class)).thenReturn(FAULT_RESPONSE);
-    when(errorResponse.getStatusInfo()).thenReturn(Response.Status.INTERNAL_SERVER_ERROR);
-    var exception = new WebApplicationException(errorResponse);
-    when(soapClient.getLocalUnitByUid(any())).thenThrow(exception);
+    stubResponse(FAULT_RESPONSE);
 
     assertThatThrownBy(() -> service.getByUid("CHE113614519"))
         .isInstanceOf(ExternalWebServiceException.class)
-        .hasMessageContaining("CHE113614519")
-        .hasMessageContaining("Access denied");
+        .hasMessage("BUR service error: no valid response");
+  }
+
+  @Test
+  void connectionFailure_isExternalWebServiceErrorWithoutDetails() {
+    when(soapClient.getLocalUnitByUid(any())).thenThrow(new ProcessingException("internal-host refused connection"));
+
+    assertThatThrownBy(() -> service.getByUid("CHE113614519"))
+        .isInstanceOf(ExternalWebServiceException.class)
+        .hasMessage("BUR service error: no valid response");
   }
 }

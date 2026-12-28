@@ -15,6 +15,7 @@ import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.service.ConsentRequestStateService.Actor;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
@@ -23,6 +24,7 @@ import ch.agridata.user.dto.BurDto;
 import ch.agridata.user.dto.UidDto;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -266,7 +268,7 @@ public class ConsentRequestOpeningService {
         .toList();
     var products = dataProductApi.getActiveProductsByIds(dataProductIds);
     if (products.isEmpty()) {
-      throw new IllegalStateException("DataRequest with id=" + dataRequest.getId() + " has no active data products.");
+      throw new TechnicalException("DataRequest with id=" + dataRequest.getId() + " has no active data products.");
     }
     return products;
   }
@@ -298,7 +300,7 @@ public class ConsentRequestOpeningService {
         .toList();
 
     if (!unauthorizedUids.isEmpty()) {
-      throw new IllegalArgumentException(
+      throw new ForbiddenException(
           "Current user is not authorized to open consent requests for data producer uids: " + unauthorizedUids
       );
     }

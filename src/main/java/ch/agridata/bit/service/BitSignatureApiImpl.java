@@ -13,6 +13,7 @@ import ch.agridata.bit.dto.BitSignState;
 import ch.agridata.bit.dto.BitStartSignRequest;
 import ch.agridata.bit.dto.BitStartSignResponse;
 import ch.agridata.common.exceptions.ExternalWebServiceException;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -100,7 +101,7 @@ public class BitSignatureApiImpl implements BitSignatureApi {
       return output.toByteArray();
     } catch (IOException e) {
       log.error("PDF processing error during signing", e);
-      throw new IllegalStateException("PDF processing failed", e);
+      throw new TechnicalException("PDF processing failed", e);
     }
   }
 
@@ -139,7 +140,7 @@ public class BitSignatureApiImpl implements BitSignatureApi {
       }
       return Base64.getEncoder().encodeToString(digest.digest());
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 algorithm not available on this JVM", e);
+      throw new TechnicalException("SHA-256 algorithm not available on this JVM", e);
     }
   }
 

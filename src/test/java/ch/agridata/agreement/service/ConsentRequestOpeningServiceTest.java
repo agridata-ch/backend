@@ -35,6 +35,7 @@ import ch.agridata.product.dto.FlowCodeEnum;
 import ch.agridata.user.api.UserApi;
 import ch.agridata.user.dto.BurDto;
 import ch.agridata.user.dto.UidDto;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
@@ -198,7 +199,7 @@ class ConsentRequestOpeningServiceTest {
   }
 
   @Test
-  void givenNoAccessToUid_whenOpenConsentRequests_thenThrowIllegalArgumentExceptionBeforeAnyLookup() {
+  void givenNoAccessToUid_whenOpenConsentRequests_thenThrowForbiddenExceptionBeforeAnyLookup() {
     // Given
     UUID dataRequestId = UUID.randomUUID();
 
@@ -206,7 +207,7 @@ class ConsentRequestOpeningServiceTest {
 
     // When & Then
     assertThatThrownBy(() -> service.openConsentRequestsAsCurrentProducer(dataRequestId, List.of(UID1, "testuid")))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ForbiddenException.class)
         .hasMessageContaining("testuid");
 
     verify(dataRequestRepository, never()).findByIdOptional(any());

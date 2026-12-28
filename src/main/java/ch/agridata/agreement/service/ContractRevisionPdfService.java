@@ -9,6 +9,7 @@ import static ch.agridata.common.utils.AuthenticationUtil.SUPPORT_ROLE;
 import ch.agridata.agreement.dto.ContractRevisionPdfDto;
 import ch.agridata.agreement.mapper.ContractRevisionPdfMapper;
 import ch.agridata.agreement.persistence.ContractRevisionEntity;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -91,7 +92,7 @@ public class ContractRevisionPdfService {
              .getResourceAsStream("pdf/contractRevision.fo.xsl")) {
 
       if (xsltIn == null) {
-        throw new IllegalStateException("Missing resource: pdf/contractRevision.fo.xsl");
+        throw new TechnicalException("Missing resource: pdf/contractRevision.fo.xsl");
       }
 
       Fop fop = fopFactory.newFop(MimeConstants.MIME_PDF, out);
@@ -104,7 +105,7 @@ public class ContractRevisionPdfService {
 
       return out.toByteArray();
     } catch (Exception e) {
-      throw new IllegalStateException("PDF generation failed", e);
+      throw new TechnicalException("PDF generation failed", e);
     }
   }
 
@@ -115,7 +116,7 @@ public class ContractRevisionPdfService {
       InputStream inputStream = getClass().getClassLoader().getResourceAsStream(path);
 
       if (inputStream == null) {
-        throw new IllegalStateException("Missing XSL resource: " + path);
+        throw new TechnicalException("Missing XSL resource: " + path);
       }
 
       return new StreamSource(inputStream);

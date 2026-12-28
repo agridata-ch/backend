@@ -18,6 +18,7 @@ import ch.agridata.common.dto.PageResponseDto;
 import ch.agridata.common.dto.ResourceQueryDto;
 import ch.agridata.common.exceptions.AgbVersionAlreadyExistsException;
 import ch.agridata.common.exceptions.AgbVersionNotNewerException;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.user.dto.AgbRevisionCreateDto;
 import ch.agridata.user.dto.AgbRevisionDto;
 import ch.agridata.user.dto.AgbRevisionSummaryDto;
@@ -212,12 +213,12 @@ class AgbRevisionServiceTest {
   }
 
   @Test
-  void givenNoCurrentRevision_whenGetCurrentRevision_thenThrowIllegalState() {
+  void givenNoCurrentRevision_whenGetCurrentRevision_thenThrowTechnicalException() {
     LocalDateTime dateTimeNow = LocalDateTime.now(FIXED_CLOCK);
     when(agbRevisionRepository.findValidRevisionAt(dateTimeNow)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> agbRevisionService.getCurrentRevision()).isInstanceOf(IllegalStateException.class)
-        .isInstanceOf(IllegalStateException.class)
+    assertThatThrownBy(() -> agbRevisionService.getCurrentRevision()).isInstanceOf(TechnicalException.class)
+        .isInstanceOf(TechnicalException.class)
         .hasMessageContaining("No AGB revision");
   }
 

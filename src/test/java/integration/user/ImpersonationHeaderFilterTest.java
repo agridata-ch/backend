@@ -77,7 +77,7 @@ class ImpersonationHeaderFilterTest {
         .when()
         .get(USER_INFO_PATH)
         .then()
-        .statusCode(400);
+        .statusCode(403);
 
     verify(agridataSecurityIdentity, never()).setImpersonatedAgateLoginId(anyString());
     verify(agridataSecurityIdentity, never()).setImpersonatedKtIdP(anyString());
