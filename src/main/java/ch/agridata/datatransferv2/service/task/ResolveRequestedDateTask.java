@@ -5,6 +5,7 @@ import com.google.common.collect.Range;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
@@ -45,11 +46,18 @@ public class ResolveRequestedDateTask implements UnaryOperator<AgridataContext> 
   }
 
   private static Optional<LocalDate> date(final Map<String, String> params, final String key) {
-    return Optional.ofNullable(params.get(key)).map(LocalDate::parse);
+    return parse(params, key, DateTimeFormatter.ISO_LOCAL_DATE);
   }
 
   private static Optional<LocalDate> dateTime(final Map<String, String> params, final String key) {
-    return Optional.ofNullable(params.get(key))
-        .map(value -> LocalDate.from(DateTimeFormatter.ISO_LOCAL_DATE_TIME.parse(value)));
+    return parse(params, key, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+  }
+
+  private static Optional<LocalDate> parse(final Map<String, String> params, final String key, final DateTimeFormatter formatter) {
+    try {
+      return Optional.ofNullable(params.get(key)).map(value -> LocalDate.from(formatter.parse(value)));
+    } catch (DateTimeParseException e) {
+      throw new IllegalArgumentException("Invalid value for parameter '" + key + "': " + params.get(key), e);
+    }
   }
 }

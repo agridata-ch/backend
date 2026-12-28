@@ -7,10 +7,10 @@ import org.eclipse.microprofile.rest.client.ext.ResponseExceptionMapper;
 
 /**
  * Maps non-successful BIT evidence Signing API responses to a runtime exception.
- * Attempts to read the response body for diagnostic details and wraps the HTTP status
- * and payload in an {@link ExternalWebServiceException}.
+ * The response body is only logged, the {@link ExternalWebServiceException} carries just the HTTP status
+ * so that no upstream details reach API clients.
  *
- * @CommentLastReviewed 2026-04-09
+ * @CommentLastReviewed 2026-12-28
  */
 @Slf4j
 public class BitClientExceptionMapper implements ResponseExceptionMapper<RuntimeException> {
@@ -23,6 +23,7 @@ public class BitClientExceptionMapper implements ResponseExceptionMapper<Runtime
     } catch (Exception e) {
       log.warn("Failed to read BIT error response body", e);
     }
-    return new ExternalWebServiceException("BIT Signing service error: HTTP " + response.getStatus() + " – " + body);
+    log.warn("BIT error response: status={} body={}", response.getStatus(), body);
+    return new ExternalWebServiceException("BIT Signing service error: HTTP " + response.getStatus());
   }
 }

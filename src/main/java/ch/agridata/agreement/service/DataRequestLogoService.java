@@ -3,6 +3,7 @@ package ch.agridata.agreement.service;
 import static ch.agridata.common.utils.AuthenticationUtil.CONSUMER_ROLE;
 
 import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.ValidationException;
@@ -198,7 +199,7 @@ public class DataRequestLogoService {
     if (readers.hasNext()) {
       return readers.next();
     } else {
-      throw new IllegalStateException("No ImageIO reader available for type: " + sniffedType);
+      throw new TechnicalException("No ImageIO reader available for type: " + sniffedType);
     }
   }
 

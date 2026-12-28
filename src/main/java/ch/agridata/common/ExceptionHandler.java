@@ -28,12 +28,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ValidationException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -41,9 +43,11 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import org.slf4j.MDC;
 
 /**
- * Handles exceptions throughout the application and returns appropriate HTTP responses with detailed messages.
+ * Handles exceptions throughout the application and returns appropriate HTTP responses. Messages of domain and
+ * input/state validation exceptions are always returned as debugMessage, messages of technical and upstream errors only if
+ * {@code agridata.exception-handling.return-debug} is set.
  *
- * @CommentLastReviewed 2026-10-02
+ * @CommentLastReviewed 2026-12-28
  */
 
 @ApplicationScoped
@@ -52,53 +56,11 @@ public class ExceptionHandler {
 
   private static final String DEFAULT_EXCEPTION_MESSAGE = "An error occurred";
 
+  // Optional instead of defaultValue: a defaultValue is not applied if the env variable referenced in application.yml is missing.
   @ConfigProperty(name = "agridata.exception-handling.return-debug")
-  boolean returnDebug;
+  Optional<Boolean> returnDebug;
 
-  @ServerExceptionMapper(Throwable.class)
-  public Response handleAll(Throwable ex) {
-    log.error("Exception: {}", ex.getMessage(), ex);
-    return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
-        .build();
-  }
-
-  @ServerExceptionMapper(ValidationException.class)
-  public Response handleValidationException(ValidationException ex) {
-    log.warn("ValidationException: {}", ex.getMessage(), ex);
-    return Response.status(Response.Status.BAD_REQUEST)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
-        .build();
-  }
-
-  @ServerExceptionMapper(MismatchedInputException.class)
-  public Response handleValidationException(MismatchedInputException ex) {
-    log.warn("MismatchedInputException: {}", ex.getMessage(), ex);
-    return Response.status(Response.Status.BAD_REQUEST)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
-        .build();
-  }
-
-  @ServerExceptionMapper(IllegalArgumentException.class)
-  public Response handleIllegalArgumentException(IllegalArgumentException ex) {
-    log.warn("IllegalArgumentException: {}", ex.getMessage(), ex);
-    return Response.status(Response.Status.BAD_REQUEST)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
-        .build();
-  }
-
-  @ServerExceptionMapper(IllegalStateException.class)
-  public Response handleIllegalStateException(IllegalStateException ex) {
-    log.warn("IllegalStateException: {}", ex.getMessage(), ex);
-    return Response.status(Response.Status.BAD_REQUEST)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
-        .build();
-  }
+  // ---- Domain errors: our own exceptions, message is always returned ----
 
   @ServerExceptionMapper(UidMissingException.class)
   public Response handleUidMissingException(UidMissingException ex) {
@@ -188,8 +150,10 @@ public class ExceptionHandler {
     return Response.status(Status.SERVICE_UNAVAILABLE)
         .type(MediaType.APPLICATION_JSON_TYPE)
         .header(HttpHeaders.RETRY_AFTER, ex.getRetryAfterSeconds())
-        .entity(createResponse("Logo processing capacity exhausted", ex.getMessage(),
-            ExceptionEnum.LOGO_PROCESSING_CAPACITY_EXHAUSTED))
+        .entity(createResponse(
+            "Logo processing capacity exhausted", ex.getMessage(),
+            ExceptionEnum.LOGO_PROCESSING_CAPACITY_EXHAUSTED
+        ))
         .build();
   }
 
@@ -220,6 +184,36 @@ public class ExceptionHandler {
         .build();
   }
 
+  @ServerExceptionMapper(DataProviderUnavailableException.class)
+  public Response handleDataProviderUnavailableException(DataProviderUnavailableException ex) {
+    log.warn("DataProviderUnavailableException: {}", ex.getMessage());
+    return Response.status(Status.BAD_GATEWAY)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(createResponse(ex.getMessage(), ex.getMessage(), ExceptionEnum.DATA_PROVIDER_ERROR))
+        .build();
+  }
+
+  // ---- General errors: message is passed along as is, may originate from a library or data provider ----
+
+  /**
+   * Merges several exception types that indicate a bad request and are treated exactly the same way.
+   */
+  @ServerExceptionMapper(
+      {
+          ValidationException.class,
+          MismatchedInputException.class,
+          IllegalArgumentException.class,
+          IllegalStateException.class
+      }
+  )
+  public Response handleBadRequest(Exception ex) {
+    log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+    return Response.status(Response.Status.BAD_REQUEST)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
+        .build();
+  }
+
   @ServerExceptionMapper(ConstraintViolationException.class)
   public Response handleConstraintViolation(ConstraintViolationException ex) {
     String violations = ex.getConstraintViolations().stream()
@@ -246,12 +240,49 @@ public class ExceptionHandler {
         .build();
   }
 
+  @ServerExceptionMapper(ForbiddenException.class)
+  public Response handleForbidden(ForbiddenException ex) {
+    log.warn("ForbiddenException: {}", ex.getMessage(), ex);
+    return Response.status(Response.Status.FORBIDDEN)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(createResponse("FORBIDDEN", ex.getMessage()))
+        .build();
+  }
+
+  @ServerExceptionMapper(DataProviderException.class)
+  public Response handleDataProviderException(DataProviderException ex) {
+    log.error(
+        "DataProviderException: upstream status={} providerMessage={}",
+        ex.getDataProviderHttpStatus(), ex.getDataProviderMessage(), ex
+    );
+    return Response.status(Status.BAD_GATEWAY)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(new DataProviderExceptionDto(
+            ex.getMessage(),
+            MDC.get(REQUEST_ID_MDC_FIELD),
+            ExceptionEnum.DATA_PROVIDER_ERROR,
+            ex.getDataProviderHttpStatus(),
+            ex.getDataProviderMessage()
+        )).build();
+  }
+
+  // ---- Internal errors: message is only returned if return-debug is enabled ----
+
+  @ServerExceptionMapper(Throwable.class)
+  public Response handleAll(Throwable ex) {
+    log.error("Exception: {}", ex.getMessage(), ex);
+    return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, internalDebugMessage(ex)))
+        .build();
+  }
+
   @ServerExceptionMapper(WebApplicationException.class)
   public Response handleWebAppException(WebApplicationException ex) {
     log.error("WebApplicationException: {}", ex.getMessage(), ex);
     return Response.status(ex.getResponse().getStatus())
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse("Web exception", ex.getMessage()))
+        .entity(createResponse("Web exception", internalDebugMessage(ex)))
         .build();
   }
 
@@ -260,7 +291,7 @@ public class ExceptionHandler {
     log.error("ExternalWebServiceException: {}", ex.getMessage(), ex);
     return Response.status(Status.BAD_GATEWAY)
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createExternalServiceFailedResponse("External service failed", 0, ex.getMessage()))
+        .entity(createExternalServiceFailedResponse("External service failed", 0, internalDebugMessage(ex)))
         .build();
   }
 
@@ -272,7 +303,7 @@ public class ExceptionHandler {
         .entity(createExternalServiceFailedResponse(
             "External auth service failed",
             Status.GATEWAY_TIMEOUT.getStatusCode(),
-            ex.getMessage()
+            internalDebugMessage(ex)
         ))
         .build();
   }
@@ -285,60 +316,41 @@ public class ExceptionHandler {
         .type(MediaType.APPLICATION_JSON_TYPE)
         .entity(createResponse(
             "The object has been updated by another user. Please refresh the page.",
-            ex.getMessage()
+            internalDebugMessage(ex)
         ))
         .build();
   }
 
-  @ServerExceptionMapper(DataProviderException.class)
-  public Response handleDataProviderException(DataProviderException ex) {
-    log.error("DataProviderException: upstream status={} providerMessage={}",
-        ex.getDataProviderHttpStatus(), ex.getDataProviderMessage(), ex);
-    return Response.status(Status.BAD_GATEWAY)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(new DataProviderExceptionDto(
-            ex.getMessage(),
-            MDC.get(REQUEST_ID_MDC_FIELD),
-            ExceptionEnum.DATA_PROVIDER_ERROR,
-            ex.getDataProviderHttpStatus(),
-            ex.getDataProviderMessage()
-        )).build();
-  }
-
-  @ServerExceptionMapper(DataProviderUnavailableException.class)
-  public Response handleDataProviderUnavailableException(DataProviderUnavailableException ex) {
-    log.warn("DataProviderUnavailableException: {}", ex.getMessage());
-    return Response.status(Status.BAD_GATEWAY)
-        .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(ex.getMessage(), ex.getMessage(), ExceptionEnum.DATA_PROVIDER_ERROR))
-        .build();
-  }
+  // ---- Private helper methods ----
 
   private ExceptionDto createResponse(String message, String debugMessage) {
     return createResponse(message, debugMessage, ExceptionEnum.GENERIC);
   }
 
   private ExceptionDto createResponse(String message, String debugMessage, ExceptionEnum type) {
-    var errorBuilder = ExceptionDto.builder()
+    return ExceptionDto.builder()
         .message(message)
         .type(type)
-        .requestId(MDC.get(REQUEST_ID_MDC_FIELD));
-    if (returnDebug) {
-      errorBuilder.debugMessage(debugMessage);
-    }
-    return errorBuilder.build();
+        .requestId(MDC.get(REQUEST_ID_MDC_FIELD))
+        .debugMessage(debugMessage)
+        .build();
   }
 
   private ExternalServiceExceptionDto createExternalServiceFailedResponse(String message, int status, String debugMessage) {
-    var errorBuilder = ExternalServiceExceptionDto.builder()
+    return ExternalServiceExceptionDto.builder()
         .message(message)
         .status(status)
         .type(ExceptionEnum.EXTERNAL_SERVICE_ERROR)
-        .requestId(MDC.get(REQUEST_ID_MDC_FIELD));
-    if (returnDebug) {
-      errorBuilder.debugMessage(debugMessage);
-    }
-    return errorBuilder.build();
+        .requestId(MDC.get(REQUEST_ID_MDC_FIELD))
+        .debugMessage(debugMessage)
+        .build();
+  }
+
+  /**
+   * Returns the message of exceptions whose text we do not control (e.g. technical or upstream errors) only if explicitly enabled.
+   */
+  private String internalDebugMessage(Throwable ex) {
+    return returnDebug.orElse(false) ? ex.getMessage() : null;
   }
 
 }

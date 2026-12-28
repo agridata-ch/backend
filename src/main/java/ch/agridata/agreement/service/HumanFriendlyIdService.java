@@ -1,6 +1,7 @@
 package ch.agridata.agreement.service;
 
 import ch.agridata.agreement.persistence.DataRequestRepository;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
@@ -64,7 +65,7 @@ public class HumanFriendlyIdService {
       }
     }
 
-    throw new IllegalStateException("Unable to generate unique human-friendly id for data request after " + MAX_ATTEMPTS + " attempts");
+    throw new TechnicalException("Unable to generate unique human-friendly id for data request after " + MAX_ATTEMPTS + " attempts");
   }
 
   private String generateRandomCode() {

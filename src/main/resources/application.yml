@@ -3,7 +3,7 @@
 agridata:
   base-url: ${AGRIDATA_BASE_URL}
   exception-handling:
-    return-debug: true
+    return-debug: ${AGRIDATA_EXCEPTION_HANDLING_RETURN_DEBUG}
   agreement:
     contract-bucket-name: ${AGRIDATA_AGREEMENT_CONTRACT_BUCKET_NAME}
     otp:

@@ -8,6 +8,7 @@ import com.fasterxml.uuid.Generators;
 import io.quarkus.oidc.UserInfo;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.ForbiddenException;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.Set;
@@ -54,7 +55,7 @@ public class AgridataSecurityIdentity {
     }
     String agateLoginId = getAgateLoginId();
     if (agateLoginId == null) {
-      throw new IllegalStateException("No agateLoginId found");
+      throw new ForbiddenException("No agateLoginId found");
     }
     return Generators.nameBasedGenerator(AGRIDATA_AGATE_LOGIN_NAMESPACE).generate(agateLoginId);
   }
@@ -134,7 +135,7 @@ public class AgridataSecurityIdentity {
 
   public UserInfo getUserInfoOrElseThrow() {
     return getUserInfo().orElseThrow(
-        () -> new IllegalStateException("UserInfo of user with agateLoginId " + getAgateLoginId() + " not found"));
+        () -> new ForbiddenException("UserInfo of user with agateLoginId " + getAgateLoginId() + " not found"));
   }
 
   /**

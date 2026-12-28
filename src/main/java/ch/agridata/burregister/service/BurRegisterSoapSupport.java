@@ -1,6 +1,7 @@
 package ch.agridata.burregister.service;
 
 import ch.agridata.burregister.dto.BurLocalUnitDto;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
@@ -47,7 +48,7 @@ public class BurRegisterSoapSupport {
     try {
       this.jaxbContext = JAXBContext.newInstance(BurLocalUnitDto.class);
     } catch (JAXBException e) {
-      throw new IllegalStateException("Failed to initialize JAXB context for BUR model", e);
+      throw new TechnicalException("Failed to initialize JAXB context for BUR model", e);
     }
   }
 
@@ -106,7 +107,7 @@ public class BurRegisterSoapSupport {
       factory.setExpandEntityReferences(false);
       return factory;
     } catch (ParserConfigurationException e) {
-      throw new IllegalStateException("Failed to configure hardened XML parser for SOAP responses", e);
+      throw new TechnicalException("Failed to configure hardened XML parser for SOAP responses", e);
     }
   }
 }

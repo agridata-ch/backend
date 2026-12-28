@@ -15,13 +15,14 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
  * MicroProfile REST client for the BurWeb query service ({@code QueryServiceV1X8}). It posts a pre-built SOAP 1.2 envelope with HTTP
- * Basic Auth and returns the raw {@link Response} so that both result and fault envelopes can be parsed by
- * {@link BurRegisterSoapSupport}.
+ * Basic Auth and returns the raw {@link Response} so that the envelope can be parsed by {@link BurRegisterSoapSupport}. HTTP errors,
+ * including SOAP faults sent with HTTP 500, are handled by {@link BurClientExceptionMapper}.
  *
- * @CommentLastReviewed 2026-10-09
+ * @CommentLastReviewed 2026-12-28
  */
 @RegisterRestClient(configKey = "bur-register")
 @RegisterProvider(RestClientLoggingFilter.class)
+@RegisterProvider(BurClientExceptionMapper.class)
 @Path("/")
 public interface BurRegisterSoapClient {
 

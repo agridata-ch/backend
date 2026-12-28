@@ -6,10 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.ext.ResponseExceptionMapper;
 
 /**
- * Maps error responses from the AGIS API into application-specific exceptions. It extracts error details from HTTP responses and wraps them
- * in a consistent exception type for higher-level handling.
+ * Maps error responses from the AGIS API into application-specific exceptions. The response body is only logged, the
+ * exception carries just the HTTP status so that no upstream details reach API clients.
  *
- * @CommentLastReviewed 2025-08-25
+ * @CommentLastReviewed 2026-12-28
  */
 @Slf4j
 public class AgisClientExceptionMapper implements ResponseExceptionMapper<RuntimeException> {
@@ -23,6 +23,7 @@ public class AgisClientExceptionMapper implements ResponseExceptionMapper<Runtim
       log.warn("Failed to read error response body", e);
     }
 
-    return new ExternalWebServiceException("AGIS service error: HTTP " + response.getStatus() + " – " + body);
+    log.warn("AGIS error response: status={} body={}", response.getStatus(), body);
+    return new ExternalWebServiceException("AGIS service error: HTTP " + response.getStatus());
   }
 }

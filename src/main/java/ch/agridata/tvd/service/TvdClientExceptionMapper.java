@@ -6,10 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.ext.ResponseExceptionMapper;
 
 /**
- * Maps non-successful TVD REST client responses to a runtime exception. Attempts to read the response body for
- * diagnostic details and wraps the HTTP status and payload in an {@link ExternalWebServiceException}.
+ * Maps non-successful TVD REST client responses to a runtime exception. The response body is only logged, the
+ * {@link ExternalWebServiceException} carries just the HTTP status so that no upstream details reach API clients.
  *
- * @CommentLastReviewed 2025-12-29
+ * @CommentLastReviewed 2026-12-28
  */
 @Slf4j
 public class TvdClientExceptionMapper implements ResponseExceptionMapper<RuntimeException> {
@@ -23,6 +23,7 @@ public class TvdClientExceptionMapper implements ResponseExceptionMapper<Runtime
       log.warn("Failed to read error response body", e);
     }
 
-    return new ExternalWebServiceException("TVD service error: HTTP " + response.getStatus() + " – " + body);
+    log.warn("TVD error response: status={} body={}", response.getStatus(), body);
+    return new ExternalWebServiceException("TVD service error: HTTP " + response.getStatus());
   }
 }

@@ -77,6 +77,11 @@ controller  →  service  →  persistence
   Support users impersonate via the `X-Impersonated-AgateLoginId` request header.
 - Impersonation is read-only on purpose, so support users can look but not act on a producer's behalf.
 
+### Configuration
+
+- Values that differ in at least one environment are referenced in `application.yml` as `${ENV_VAR}` without a default, set in
+  `application-local.yml` / `application-test.yml`, and provided per environment by the infrastructure repository (Terraform).
+
 ### Flyway Migrations
 
 Naming pattern: `V{YEAR}.{MM}.{DD}_{TICKET}__description.sql`  
