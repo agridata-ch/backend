@@ -397,7 +397,7 @@ public class DataRequestController {
   @Operation(
       operationId = "updateDataRequestLogo",
       description = "Updates the logo of a specific data request. Only accessible to the consumer who owns the data request, "
-          + "and only while the data request is in status DRAFT, otherwise the upload is rejected with status 400. "
+          + "and only while the data request is in status DRAFT, otherwise the upload is rejected with status 409. "
           + "If too many logos are processed concurrently, the upload is rejected with status 503, type "
           + "LOGO_PROCESSING_CAPACITY_EXHAUSTED and a Retry-After header."
   )
@@ -459,7 +459,7 @@ public class DataRequestController {
           + "If too many exports run concurrently, the export is rejected with status 503, type EXPORT_CAPACITY_EXHAUSTED and a "
           + "Retry-After header. "
           + "Accessible to the consumer who owns the data request and to admin users. Only active and paused data requests "
-          + "can be exported, otherwise the export is rejected with status 400. Draft data requests are not found for admin users."
+          + "can be exported, otherwise the export is rejected with status 409. Draft data requests are not found for admin users."
   )
   @Produces("text/csv")
   @RolesAllowed({CONSUMER_ROLE, ADMIN_ROLE})

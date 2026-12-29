@@ -3,6 +3,7 @@ package ch.agridata.product.service;
 import static ch.agridata.common.utils.AuthenticationUtil.ADMIN_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.PROVIDER_ROLE;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.actingrole.ActingRoleEnum;
 import ch.agridata.common.utils.ValidationSchemaGenerator;
@@ -167,8 +168,9 @@ public class DataProductMutationService {
 
   private void verifyState(DataProductEntity entity, DataProductStateEnum state) {
     if (entity.getStateCode() != state) {
-      throw new IllegalStateException(
-          "Data product " + entity.getId() + " must be in state " + state + " to be edited, but was " + entity.getStateCode());
+      throw new InvalidStateException(
+          "Data product " + entity.getId() + " must be in state " + state + " to be edited, but was " + entity.getStateCode()
+      );
     }
   }
 
@@ -209,7 +211,8 @@ public class DataProductMutationService {
   private record Resolver(
       Function<UUID, DataProductEntity> dataProduct,
       Function<UUID, DataSourceSystemEntity> dataSourceSystem,
-      Function<UUID, RestClientEntity> restClient) {
+      Function<UUID, RestClientEntity> restClient
+  ) {
   }
 
   private Resolver asCurrentProvider() {
@@ -217,14 +220,16 @@ public class DataProductMutationService {
     return new Resolver(
         id -> resolve(id, i -> dataProductRepository.findByIdAndDataProviderUidOptional(i, uid)),
         id -> resolve(id, i -> dataSourceSystemRepository.findByIdAndProviderUidOptional(i, uid)),
-        id -> resolve(id, i -> restClientRepository.findByIdAndProviderUidOptional(i, uid)));
+        id -> resolve(id, i -> restClientRepository.findByIdAndProviderUidOptional(i, uid))
+    );
   }
 
   private Resolver asAdmin() {
     return new Resolver(
         id -> resolve(id, dataProductRepository::findByIdOptional),
         id -> resolve(id, dataSourceSystemRepository::findByIdOptional),
-        id -> resolve(id, restClientRepository::findByIdOptional));
+        id -> resolve(id, restClientRepository::findByIdOptional)
+    );
   }
 
   private <T> T resolve(UUID id, Function<UUID, Optional<T>> finder) {

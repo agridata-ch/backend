@@ -151,9 +151,9 @@ public class ConsentRequestLegallyPermittedService {
       }).get(10, TimeUnit.SECONDS);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(e);
+      throw new TechnicalException("Interrupted while waiting for the queued tasks", e);
     } catch (ExecutionException | TimeoutException e) {
-      throw new IllegalStateException(e);
+      throw new TechnicalException("Queued tasks were not processed in time", e);
     }
   }
 

@@ -86,7 +86,7 @@ class ConsentRequestStatusChangeTest {
     // UID consent request without BUR consent requests, granted 10 days ago: reverting is only allowed within 30 seconds
     var requestId = ConsentRequest.SQ83_CHE102000002.uuid();
 
-    updateConsentRequestStatus(requestId, OPENED, 400);
+    updateConsentRequestStatus(requestId, OPENED, 409);
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).isNull();
   }
 

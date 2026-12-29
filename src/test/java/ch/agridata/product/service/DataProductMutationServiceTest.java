@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.product.dto.DataProductUpdateDto;
 import ch.agridata.product.mapper.DataProductMapperImpl;
 import ch.agridata.product.persistence.DataProductEntity;
@@ -81,7 +82,7 @@ class DataProductMutationServiceTest {
   }
 
   @Test
-  void givenAdminAndActiveDataProduct_whenDeleteDraft_thenIllegalStateExceptionAndNothingDeleted() {
+  void givenAdminAndActiveDataProduct_whenDeleteDraft_thenInvalidStateExceptionAndNothingDeleted() {
     UUID dataProductId = UUID.randomUUID();
     DataProductEntity dataProductEntity = DataProductEntity.builder()
         .id(dataProductId)
@@ -90,7 +91,7 @@ class DataProductMutationServiceTest {
     when(dataProductRepository.findByIdOptional(dataProductId)).thenReturn(Optional.of(dataProductEntity));
 
     assertThatThrownBy(() -> dataProductMutationService.deleteDataProductDraftAsAdmin(dataProductId))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("must be in state DRAFT");
 
     verifyNoInteractions(dataProductDocumentService);

@@ -18,6 +18,7 @@ import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.persistence.SignatureTypeEnum;
 import ch.agridata.agreement.utils.DataRequestTestUtils;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.validation.Validator;
 import java.time.Clock;
@@ -65,14 +66,14 @@ class DataRequestStateServiceTest {
   private Clock clock;
 
   @Test
-  void givenSubmittedRequest_whenSetStateToInReview_thenThrowIllegalStateAsAdminException() {
+  void givenSubmittedRequest_whenSetStateToInReview_thenThrowInvalidStateAsAdminException() {
     var id = UUID.randomUUID();
     var entity = DataRequestEntity.builder().stateCode(DataRequestEntity.DataRequestStateEnum.IN_REVIEW).build();
 
     when(agridataSecurityIdentity.getUidOrElseThrow()).thenReturn(USER_UID);
     when(repository.findByIdAndDataConsumerUid(id, USER_UID)).thenReturn(Optional.of(entity));
 
-    assertThrows(IllegalStateException.class, () -> dataRequestStateService.setStateAsConsumer(id, DataRequestStateEnum.IN_REVIEW));
+    assertThrows(InvalidStateException.class, () -> dataRequestStateService.setStateAsConsumer(id, DataRequestStateEnum.IN_REVIEW));
   }
 
   @Test
@@ -225,7 +226,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdOptional(id)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsAdmin(id, DataRequestStateEnum.TO_BE_SIGNED_BY_PROVIDER)).isInstanceOf(
-        IllegalStateException.class).hasMessageContaining("TO_BE_SIGNED_BY_PROVIDER");
+        InvalidStateException.class).hasMessageContaining("TO_BE_SIGNED_BY_PROVIDER");
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -242,7 +243,7 @@ class DataRequestStateServiceTest {
     assertThatThrownBy(() -> dataRequestStateService.setStateAsConsumer(
         id,
         DataRequestStateEnum.ACTIVE
-    )).isInstanceOf(IllegalStateException.class);
+    )).isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -296,7 +297,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdOptional(id)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsAdmin(id, DataRequestStateEnum.PAUSED))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -311,7 +312,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdAndDataConsumerUid(id, USER_UID)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsConsumer(id, DataRequestStateEnum.PAUSED))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -347,7 +348,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdAndDataConsumerUid(id, USER_UID)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsConsumer(id, DataRequestStateEnum.ACTIVE))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -414,7 +415,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdOptional(id)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsAdmin(id, DataRequestStateEnum.TERMINATION_PENDING))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -428,7 +429,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdAndDataConsumerUid(id, USER_UID)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsConsumer(id, DataRequestStateEnum.TERMINATION_PENDING))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -443,7 +444,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdAndDataConsumerUid(id, USER_UID)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsConsumer(id, newState))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -456,7 +457,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdOptional(id)).thenReturn(Optional.of(entity));
 
     assertThatThrownBy(() -> dataRequestStateService.setStateAsAdmin(id, DataRequestStateEnum.ACTIVE))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(dataRequestStateEventDispatcher);
   }
@@ -478,7 +479,7 @@ class DataRequestStateServiceTest {
     entity.setStateCode(DataRequestEntity.DataRequestStateEnum.ACTIVE);
 
     assertThatThrownBy(() -> dataRequestStateService.transitionToTerminated(entity))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
   }
 
   private void fixClockAt(LocalDate date) {
@@ -495,7 +496,7 @@ class DataRequestStateServiceTest {
     when(repository.findByIdOptional(id)).thenReturn(Optional.of(entity));
 
     assertThrows(
-        IllegalStateException.class,
+        InvalidStateException.class,
         () -> dataRequestStateService.setStateAsAdmin(id, DataRequestStateEnum.TO_BE_SIGNED_BY_CONSUMER)
     );
     verifyNoInteractions(dataRequestStateEventDispatcher);

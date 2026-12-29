@@ -14,9 +14,11 @@ import ch.agridata.common.exceptions.AgbVersionNotNewerException;
 import ch.agridata.common.exceptions.ConsentNotGrantedException;
 import ch.agridata.common.exceptions.DataProviderException;
 import ch.agridata.common.exceptions.DataProviderUnavailableException;
+import ch.agridata.common.exceptions.DraftLimitExceededException;
 import ch.agridata.common.exceptions.ExportCapacityExhaustedException;
 import ch.agridata.common.exceptions.ExportLimitExceededException;
 import ch.agridata.common.exceptions.ExternalWebServiceException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
 import ch.agridata.common.exceptions.OtpExpiredException;
 import ch.agridata.common.exceptions.OtpInvalidException;
@@ -127,7 +129,7 @@ class ExceptionHandlerTest {
 
     assertThat(response.getStatus())
         .isEqualTo(Response.Status.NOT_FOUND.getStatusCode());
-    assertThat(dto.message()).isEqualTo("NOT_FOUND");
+    assertThat(dto.message()).isEqualTo("Not found");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.GENERIC);
     assertThat(dto.requestId()).isEqualTo("test-request-id");
 
@@ -143,7 +145,7 @@ class ExceptionHandlerTest {
     ExceptionDto dto = (ExceptionDto) response.getEntity();
 
     assertThat(response.getStatus()).isEqualTo(Response.Status.FORBIDDEN.getStatusCode());
-    assertThat(dto.message()).isEqualTo("FORBIDDEN");
+    assertThat(dto.message()).isEqualTo("Forbidden");
     assertThat(dto.debugMessage()).isEqualTo("not allowed");
   }
 
@@ -256,6 +258,17 @@ class ExceptionHandlerTest {
   }
 
   @Test
+  void handleDraftLimitExceededException() {
+    Response response = exceptionHandler.handleDraftLimitExceededException(new DraftLimitExceededException(10));
+    ExceptionDto dto = (ExceptionDto) response.getEntity();
+
+    assertThat(response.getStatus()).isEqualTo(Response.Status.CONFLICT.getStatusCode());
+    assertThat(response.getMediaType()).isEqualTo(MediaType.APPLICATION_JSON_TYPE);
+    assertThat(dto.message()).isEqualTo("Draft limit exceeded");
+    assertThat(dto.type()).isEqualTo(ExceptionEnum.DRAFT_LIMIT_EXCEEDED);
+  }
+
+  @Test
   void handleExportLimitExceededException() {
     Response response = exceptionHandler.handleExportLimitExceededException(new ExportLimitExceededException(100_001L, 100_000));
     ExceptionDto dto = (ExceptionDto) response.getEntity();
@@ -334,7 +347,7 @@ class ExceptionHandlerTest {
 
     assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
     assertThat(response.getMediaType()).isEqualTo(MediaType.APPLICATION_JSON_TYPE);
-    assertThat(dto.message()).isEqualTo("An error occurred");
+    assertThat(dto.message()).isEqualTo("Validation failed");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.GENERIC);
     assertThat(dto.requestId()).isEqualTo("test-request-id");
     assertThat(dto.debugMessage()).isEqualTo("validation failed");
@@ -350,39 +363,24 @@ class ExceptionHandlerTest {
     ExceptionDto dto = (ExceptionDto) response.getEntity();
 
     assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
-    assertThat(dto.message()).isEqualTo("An error occurred");
+    assertThat(dto.message()).isEqualTo("Validation failed");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.GENERIC);
     assertThat(dto.debugMessage()).isEqualTo(ex.getMessage());
   }
 
-  @ParameterizedTest(name = "handleIllegalArgumentException, debug={0}")
+  @ParameterizedTest(name = "handleInvalidStateException, debug={0}")
   @ValueSource(booleans = {false, true})
-  void handleIllegalArgumentException(boolean debug) {
+  void handleInvalidStateException(boolean debug) {
     exceptionHandler.returnDebug = Optional.of(debug);
-    IllegalArgumentException ex = new IllegalArgumentException("bad arg");
+    InvalidStateException ex = new InvalidStateException("not in state draft");
 
-    Response response = exceptionHandler.handleBadRequest(ex);
+    Response response = exceptionHandler.handleInvalidStateException(ex);
     ExceptionDto dto = (ExceptionDto) response.getEntity();
 
-    assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
-    assertThat(dto.message()).isEqualTo("An error occurred");
+    assertThat(response.getStatus()).isEqualTo(Response.Status.CONFLICT.getStatusCode());
+    assertThat(dto.message()).isEqualTo("Not possible in the current state");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.GENERIC);
-    assertThat(dto.debugMessage()).isEqualTo("bad arg");
-  }
-
-  @ParameterizedTest(name = "handleIllegalStateException, debug={0}")
-  @ValueSource(booleans = {false, true})
-  void handleIllegalStateException(boolean debug) {
-    exceptionHandler.returnDebug = Optional.of(debug);
-    IllegalStateException ex = new IllegalStateException("bad state");
-
-    Response response = exceptionHandler.handleBadRequest(ex);
-    ExceptionDto dto = (ExceptionDto) response.getEntity();
-
-    assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
-    assertThat(dto.message()).isEqualTo("An error occurred");
-    assertThat(dto.type()).isEqualTo(ExceptionEnum.GENERIC);
-    assertThat(dto.debugMessage()).isEqualTo("bad state");
+    assertThat(dto.debugMessage()).isEqualTo("not in state draft");
   }
 
   @ParameterizedTest(name = "handleUidMissingException, debug={0}")
@@ -395,7 +393,7 @@ class ExceptionHandlerTest {
     ExceptionDto dto = (ExceptionDto) response.getEntity();
 
     assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_GATEWAY.getStatusCode());
-    assertThat(dto.message()).isEqualTo("An error occurred");
+    assertThat(dto.message()).isEqualTo("No UID found for this account");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.UID_MISSING);
     assertThat(dto.requestId()).isEqualTo("test-request-id");
     assertThat(dto.debugMessage()).isEqualTo("uid missing for producer");
@@ -411,7 +409,7 @@ class ExceptionHandlerTest {
     ExceptionDto dto = (ExceptionDto) response.getEntity();
 
     assertThat(response.getStatus()).isEqualTo(Response.Status.FORBIDDEN.getStatusCode());
-    assertThat(dto.message()).isEqualTo("An error occurred");
+    assertThat(dto.message()).isEqualTo("No UID is assigned");
     assertThat(dto.type()).isEqualTo(ExceptionEnum.UID_CLAIM_MISSING);
     assertThat(dto.requestId()).isEqualTo("test-request-id");
     assertThat(dto.debugMessage()).isEqualTo("uid claim missing for consumer");

@@ -17,8 +17,7 @@ import ch.agridata.agreement.dto.ConsentRequestCleanupResultDto;
 import ch.agridata.common.persistence.AdvisoryLockExecutor;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.BackgroundTaskRunner;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
+import jakarta.validation.ValidationException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -148,14 +147,12 @@ class ConsentRequestCleanupRunnerTest {
   }
 
   @Test
-  void givenFromAfterTo_whenRunCleanupIfNotRunning_thenThrowsBadRequestAndTouchesNothing() {
+  void givenFromAfterTo_whenRunCleanupIfNotRunning_thenThrowsValidationExceptionAndTouchesNothing() {
     LocalDate from = LocalDate.of(2026, 2, 20);
     LocalDate to = LocalDate.of(2026, 2, 10);
 
     assertThatThrownBy(() -> runner.runCleanupIfNotRunning(from, to))
-        .isInstanceOf(WebApplicationException.class)
-        .extracting(ex -> ((WebApplicationException) ex).getResponse().getStatus())
-        .isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
+        .isInstanceOf(ValidationException.class);
 
     verifyNoInteractions(advisoryLockExecutor, cleanupService);
   }

@@ -2,6 +2,7 @@ package ch.agridata.datatransferv2.service.task;
 
 import ch.agridata.datatransferv2.service.AgridataContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.ValidationException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -13,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
  * Validates that all required request parameters are present for the given flow type.
  * For consent-free products (consentRequired = false), the dataRequestId parameter is additionally required
  * so that the auto-created LEGALLY_PERMITTED consent request can be attached to it.
- * Throws IllegalArgumentException if required parameters are missing or blank.
+ * Throws ValidationException if required parameters are missing or blank.
  *
  * @CommentLastReviewed 2026-08-31
  */
@@ -44,8 +45,7 @@ public class EnsureValidConsumerRequestTask implements UnaryOperator<AgridataCon
 
     if (!missingParams.isEmpty()) {
       log.warn("Missing required request parameters: {} for flow={}", missingParams, flowEnum);
-      throw new IllegalArgumentException("Missing required request parameters: "
-          + String.join(", ", missingParams));
+      throw new ValidationException("Missing required request parameters: " + String.join(", ", missingParams));
     }
 
     log.debug("Request parameters validated successfully");

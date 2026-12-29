@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.datatransferv2.service.flows.UidBasedPreValidationFlow;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductProviderConfigurationDto;
@@ -34,11 +35,11 @@ class FlowProviderTest {
   FlowProvider flowProvider;
 
   @Test
-  void givenProductWithoutRestClient_whenGetFlowByProduct_thenIllegalStateExceptionThrown() {
+  void givenProductWithoutRestClient_whenGetFlowByProduct_thenInvalidStateExceptionThrown() {
     when(dataProductApi.getProviderConfigurationById(PRODUCT_ID)).thenReturn(config(null));
 
     assertThatThrownBy(() -> flowProvider.getFlowByProduct(PRODUCT_ID))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining(PRODUCT_ID.toString())
         .hasMessageContaining("no rest client");
   }

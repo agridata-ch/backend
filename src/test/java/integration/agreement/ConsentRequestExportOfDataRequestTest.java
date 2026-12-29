@@ -106,12 +106,12 @@ class ConsentRequestExportOfDataRequestTest {
   }
 
   @Test
-  void givenDraftDataRequestOfCurrentConsumer_whenExporting_thenBadRequest() {
+  void givenDraftDataRequestOfCurrentConsumer_whenExporting_thenConflict() {
     var draftId = DataRequestTestFactory.createDataRequestAs(CONSUMER_BIO_SUISSE).as(DataRequestDto.class).id();
 
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE)
         .when().get(exportPath(draftId))
-        .then().statusCode(400);
+        .then().statusCode(409);
   }
 
   @Test

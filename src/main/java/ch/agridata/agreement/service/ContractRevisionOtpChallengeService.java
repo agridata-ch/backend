@@ -8,6 +8,7 @@ import ch.agridata.agreement.dto.SignatureSlotCodeEnum;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.ValidationException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
@@ -64,14 +65,14 @@ public class ContractRevisionOtpChallengeService {
   private static void verifyConsumerSlot(SignatureSlotCodeEnum signatureSlotCode) {
     if (signatureSlotCode != SignatureSlotCodeEnum.DATA_CONSUMER_01
         && signatureSlotCode != SignatureSlotCodeEnum.DATA_CONSUMER_02) {
-      throw new IllegalArgumentException("Invalid consumer signature slot id=" + signatureSlotCode);
+      throw new ValidationException("Invalid consumer signature slot id=" + signatureSlotCode);
     }
   }
 
   private static void verifyProviderSlot(SignatureSlotCodeEnum signatureSlotCode) {
     if (signatureSlotCode != SignatureSlotCodeEnum.DATA_PROVIDER_01
         && signatureSlotCode != SignatureSlotCodeEnum.DATA_PROVIDER_02) {
-      throw new IllegalArgumentException("Invalid provider signature slot id=" + signatureSlotCode);
+      throw new ValidationException("Invalid provider signature slot id=" + signatureSlotCode);
     }
   }
 

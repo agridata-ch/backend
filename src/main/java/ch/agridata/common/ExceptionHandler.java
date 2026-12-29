@@ -12,9 +12,11 @@ import ch.agridata.common.exceptions.ConsentNotGrantedException;
 import ch.agridata.common.exceptions.ContractTemplateOutdatedException;
 import ch.agridata.common.exceptions.DataProviderException;
 import ch.agridata.common.exceptions.DataProviderUnavailableException;
+import ch.agridata.common.exceptions.DraftLimitExceededException;
 import ch.agridata.common.exceptions.ExportCapacityExhaustedException;
 import ch.agridata.common.exceptions.ExportLimitExceededException;
 import ch.agridata.common.exceptions.ExternalWebServiceException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
 import ch.agridata.common.exceptions.OtpExpiredException;
 import ch.agridata.common.exceptions.OtpInvalidException;
@@ -67,7 +69,7 @@ public class ExceptionHandler {
     log.warn("UidMissingException: {}", ex.getMessage());
     return Response.status(Status.BAD_GATEWAY)
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage(), ExceptionEnum.UID_MISSING))
+        .entity(createResponse("No UID found for this account", ex.getMessage(), ExceptionEnum.UID_MISSING))
         .build();
   }
 
@@ -76,7 +78,7 @@ public class ExceptionHandler {
     log.warn("UidClaimMissingException: {}", ex.getMessage(), ex);
     return Response.status(Status.FORBIDDEN)
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage(), ExceptionEnum.UID_CLAIM_MISSING))
+        .entity(createResponse("No UID is assigned", ex.getMessage(), ExceptionEnum.UID_CLAIM_MISSING))
         .build();
   }
 
@@ -122,6 +124,15 @@ public class ExceptionHandler {
     return Response.status(Status.BAD_REQUEST)
         .type(MediaType.APPLICATION_JSON_TYPE)
         .entity(createResponse("OTP resend cooldown active", ex.getMessage(), ExceptionEnum.OTP_RESEND_COOLDOWN))
+        .build();
+  }
+
+  @ServerExceptionMapper(DraftLimitExceededException.class)
+  public Response handleDraftLimitExceededException(DraftLimitExceededException ex) {
+    log.warn("DraftLimitExceededException: {}", ex.getMessage());
+    return Response.status(Status.CONFLICT)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(createResponse("Draft limit exceeded", ex.getMessage(), ExceptionEnum.DRAFT_LIMIT_EXCEEDED))
         .build();
   }
 
@@ -195,22 +206,12 @@ public class ExceptionHandler {
 
   // ---- General errors: message is passed along as is, may originate from a library or data provider ----
 
-  /**
-   * Merges several exception types that indicate a bad request and are treated exactly the same way.
-   */
-  @ServerExceptionMapper(
-      {
-          ValidationException.class,
-          MismatchedInputException.class,
-          IllegalArgumentException.class,
-          IllegalStateException.class
-      }
-  )
+  @ServerExceptionMapper({ValidationException.class, MismatchedInputException.class})
   public Response handleBadRequest(Exception ex) {
     log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
     return Response.status(Response.Status.BAD_REQUEST)
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse(DEFAULT_EXCEPTION_MESSAGE, ex.getMessage()))
+        .entity(createResponse("Validation failed", ex.getMessage()))
         .build();
   }
 
@@ -231,12 +232,21 @@ public class ExceptionHandler {
         .build();
   }
 
+  @ServerExceptionMapper(InvalidStateException.class)
+  public Response handleInvalidStateException(InvalidStateException ex) {
+    log.warn("InvalidStateException: {}", ex.getMessage(), ex);
+    return Response.status(Status.CONFLICT)
+        .type(MediaType.APPLICATION_JSON_TYPE)
+        .entity(createResponse("Not possible in the current state", ex.getMessage()))
+        .build();
+  }
+
   @ServerExceptionMapper(NotFoundException.class)
   public Response handleNotFound(NotFoundException ex) {
     log.warn("NotFoundException: {}", ex.getMessage(), ex);
     return Response.status(Response.Status.NOT_FOUND)
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse("NOT_FOUND", ex.getMessage()))
+        .entity(createResponse("Not found", ex.getMessage()))
         .build();
   }
 
@@ -245,7 +255,7 @@ public class ExceptionHandler {
     log.warn("ForbiddenException: {}", ex.getMessage(), ex);
     return Response.status(Response.Status.FORBIDDEN)
         .type(MediaType.APPLICATION_JSON_TYPE)
-        .entity(createResponse("FORBIDDEN", ex.getMessage()))
+        .entity(createResponse("Forbidden", ex.getMessage()))
         .build();
   }
 

@@ -558,7 +558,7 @@ class DataProductControllerV2Test {
   @SneakyThrows
   @ParameterizedTest
   @EnumSource(value = TestUserEnum.class, names = {"PROVIDER_1", "ADMIN"})
-  void givenActiveDataProduct_whenUpdateDataProduct_thenReturnBadRequest(TestUserEnum user) {
+  void givenActiveDataProduct_whenUpdateDataProduct_thenReturnConflict(TestUserEnum user) {
     UUID activeProductId = TestDataIdentifiers.DataProduct.UUID_085E4B72.uuid();
     DataProductUpdateDto requestDto = DataProductUpdateDto.builder().build();
     AuthTestUtils.requestAs(user)
@@ -568,7 +568,7 @@ class DataProductControllerV2Test {
         .when()
         .put(DataProductControllerV2.PATH + "/" + activeProductId)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @SneakyThrows
@@ -676,16 +676,16 @@ class DataProductControllerV2Test {
   @SneakyThrows
   @ParameterizedTest
   @EnumSource(value = TestUserEnum.class, names = {"PROVIDER_1", "ADMIN"})
-  void givenActiveDataProduct_whenActivateDataProduct_thenReturnBadRequest(TestUserEnum user) {
+  void givenActiveDataProduct_whenActivateDataProduct_thenReturnConflict(TestUserEnum user) {
     UUID activeDataProductUid = TestDataIdentifiers.DataProduct.UUID_085E4B72.uuid();
 
-    activateDataProduct(user, activeDataProductUid).then().statusCode(400);
+    activateDataProduct(user, activeDataProductUid).then().statusCode(409);
   }
 
   @SneakyThrows
   @ParameterizedTest
   @EnumSource(value = ch.agridata.product.persistence.DocumentScanStatusEnum.class, names = {"PENDING_SCAN", "REJECTED", "SCAN_FAILED"})
-  void givenDraftWithUnscannedDocument_whenActivate_thenBadRequest(ch.agridata.product.persistence.DocumentScanStatusEnum scanStatus) {
+  void givenDraftWithUnscannedDocument_whenActivate_thenConflict(ch.agridata.product.persistence.DocumentScanStatusEnum scanStatus) {
     var agisDataSourceSystemId = UUID_5335D715.uuid();
     var agisRestClientId = UUID_5D3A4A87.uuid();
     DataProductUpdateDto dataProductRequest = getDataProductUpdateDto(agisDataSourceSystemId, agisRestClientId);
@@ -695,7 +695,7 @@ class DataProductControllerV2Test {
     DataProductDocumentMetadataDto document = uploadDocument(PROVIDER_1, existingDataProduct.id(), "report.pdf", SAMPLE_PDF);
     forceScanStatus(document.id(), scanStatus);
 
-    activateDataProduct(PROVIDER_1, existingDataProduct.id()).then().statusCode(400);
+    activateDataProduct(PROVIDER_1, existingDataProduct.id()).then().statusCode(409);
   }
 
   @SneakyThrows
@@ -875,7 +875,7 @@ class DataProductControllerV2Test {
   }
 
   @Test
-  void givenDataProductAtDocumentLimit_whenUploadAnotherDocument_thenBadRequest() {
+  void givenDataProductAtDocumentLimit_whenUploadAnotherDocument_thenConflict() {
     UUID productId = createEmptyDraft(PROVIDER_1);
     // A data product accepts at most 5 documents; fill the quota, then the next upload must be rejected.
     for (int i = 0; i < 5; i++) {
@@ -888,7 +888,7 @@ class DataProductControllerV2Test {
         .when()
         .post(DataProductControllerV2.PATH + "/" + productId + "/documents")
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @ParameterizedTest
@@ -1008,7 +1008,7 @@ class DataProductControllerV2Test {
   }
 
   @Test
-  void givenPendingScanDocument_whenDownload_thenForbidden() {
+  void givenPendingScanDocument_whenDownload_thenConflict() {
     UUID productId = createEmptyDraft(PROVIDER_1);
     DataProductDocumentMetadataDto document = uploadDocument(PROVIDER_1, productId, "report.pdf", SAMPLE_PDF);
 
@@ -1016,11 +1016,11 @@ class DataProductControllerV2Test {
         .when()
         .get(DataProductControllerV2.PATH + "/" + productId + "/documents/" + document.id() + "/download")
         .then()
-        .statusCode(403);
+        .statusCode(409);
   }
 
   @Test
-  void givenRejectedDocument_whenDownload_thenForbidden() {
+  void givenRejectedDocument_whenDownload_thenConflict() {
     UUID productId = createEmptyDraft(PROVIDER_1);
     DataProductDocumentMetadataDto document = uploadDocument(PROVIDER_1, productId, "malware.pdf", SAMPLE_PDF);
     forceScanStatus(document.id(), ch.agridata.product.persistence.DocumentScanStatusEnum.REJECTED);
@@ -1029,7 +1029,7 @@ class DataProductControllerV2Test {
         .when()
         .get(DataProductControllerV2.PATH + "/" + productId + "/documents/" + document.id() + "/download")
         .then()
-        .statusCode(403);
+        .statusCode(409);
   }
 
   @Test
@@ -1121,7 +1121,7 @@ class DataProductControllerV2Test {
 
   @ParameterizedTest
   @EnumSource(value = TestUserEnum.class, names = {"PROVIDER_1", "ADMIN"})
-  void givenActiveProduct_whenDeleteProduct_thenBadRequest(TestUserEnum user) {
+  void givenActiveProduct_whenDeleteProduct_thenConflict(TestUserEnum user) {
     DataProductUpdateDto existingProduct = getDataProductUpdateDto(UUID_5335D715.uuid(), UUID_B1398C9D.uuid());
     UUID productId = createActiveDataProduct(user, existingProduct);
 
@@ -1129,7 +1129,7 @@ class DataProductControllerV2Test {
         .when()
         .delete(DataProductControllerV2.PATH + "/" + productId)
         .then()
-        .statusCode(400)
+        .statusCode(409)
         .body("debugMessage", containsString("must be in state DRAFT"));
 
     AuthTestUtils.requestAs(user)

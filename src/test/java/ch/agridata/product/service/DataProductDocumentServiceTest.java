@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.BackgroundTaskRunner;
 import ch.agridata.product.dto.DataProductDocumentMetadataDto;
@@ -24,7 +25,6 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.TransactionRunnerOptions;
 import jakarta.persistence.LockModeType;
 import jakarta.validation.ValidationException;
-import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -208,12 +208,12 @@ class DataProductDocumentServiceTest {
     }
 
     @Test
-    void givenDocumentLimitReached_whenAddDocument_thenThrowsValidationExceptionBeforeUpload() throws Exception {
+    void givenDocumentLimitReached_whenAddDocument_thenThrowsInvalidStateExceptionBeforeUpload() throws Exception {
       stubValidUpload();
       when(dataProductDocumentRepository.count("dataProduct.id", DATA_PRODUCT_ID)).thenReturn(5L);
 
       assertThatThrownBy(() -> service.addDataProductDocumentAsProvider(DATA_PRODUCT_ID, fileUpload))
-          .isInstanceOf(ValidationException.class)
+          .isInstanceOf(InvalidStateException.class)
           .hasMessageContaining("at most");
 
       verifyNoInteractions(dataProductDocumentStorageService, backgroundTaskRunner);
@@ -233,7 +233,7 @@ class DataProductDocumentServiceTest {
         stubTransactionRunnerToInvokeCallable();
 
         assertThatThrownBy(() -> service.addDataProductDocumentAsProvider(DATA_PRODUCT_ID, fileUpload))
-            .isInstanceOf(ValidationException.class)
+            .isInstanceOf(InvalidStateException.class)
             .hasMessageContaining("at most");
 
         var documentIdCaptor = ArgumentCaptor.forClass(UUID.class);
@@ -314,13 +314,13 @@ class DataProductDocumentServiceTest {
     }
 
     @Test
-    void givenScanNotYetAvailable_whenGetDocument_thenThrowsForbiddenAndSkipsDownload() {
+    void givenScanNotYetAvailable_whenGetDocument_thenThrowsInvalidStateAndSkipsDownload() {
       var entity = documentEntity(DocumentScanStatusEnum.PENDING_SCAN);
       when(dataProductDocumentRepository.findByDataProductIdAndDocumentId(DATA_PRODUCT_ID, DOCUMENT_ID))
           .thenReturn(Optional.of(entity));
 
       assertThatThrownBy(() -> service.getDataProductDocumentAsProvider(DATA_PRODUCT_ID, DOCUMENT_ID))
-          .isInstanceOf(ForbiddenException.class);
+          .isInstanceOf(InvalidStateException.class);
 
       verifyNoInteractions(dataProductDocumentStorageService);
     }

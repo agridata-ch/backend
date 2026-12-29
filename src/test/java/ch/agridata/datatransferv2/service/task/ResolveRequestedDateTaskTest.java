@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import ch.agridata.datatransferv2.service.FlowEnum;
 import com.google.common.collect.Range;
+import jakarta.validation.ValidationException;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -67,21 +68,21 @@ class ResolveRequestedDateTaskTest {
   }
 
   @Test
-  void givenDateFromAfterDateTo_whenApply_thenIllegalArgumentExceptionIsThrown() {
+  void givenDateFromAfterDateTo_whenApply_thenValidationExceptionIsThrown() {
     var context = createContextWithParams(Map.of("dateFrom", "2026-03-09", "dateTo", "2026-03-01"));
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Invalid range");
+        .isInstanceOf(ValidationException.class)
+        .hasMessageContaining("Invalid date range");
   }
 
   @ParameterizedTest
   @CsvSource({"date,2026-13-01", "dateTo,01.03.2026", "dateTimeFrom,2026-03-01"})
-  void givenMalformedDate_whenApply_thenIllegalArgumentExceptionNamesParameter(String parameter, String value) {
+  void givenMalformedDate_whenApply_thenValidationExceptionNamesParameter(String parameter, String value) {
     var context = createContextWithParams(Map.of(parameter, value));
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessage("Invalid value for parameter '" + parameter + "': " + value);
   }
 

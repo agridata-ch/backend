@@ -6,6 +6,7 @@ import ch.agridata.agreement.api.DataRequestApi;
 import ch.agridata.common.exceptions.ConsentNotGrantedException;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.ValidationException;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -43,7 +44,7 @@ public class EnsureValidDataRequestTask implements UnaryOperator<AgridataContext
     }
 
     var requestedDataRequestId = Optional.ofNullable(context.getRequestParameters().get(DATA_REQUEST_ID_PARAMETER))
-        .map(UUID::fromString);
+        .map(EnsureValidDataRequestTask::parseDataRequestId);
     var validDataRequestIds = requestedDataRequestId
         .map(requested -> activeDataRequestIds.stream().filter(requested::equals).toList())
         .orElse(activeDataRequestIds);
@@ -61,5 +62,13 @@ public class EnsureValidDataRequestTask implements UnaryOperator<AgridataContext
     log.debug("Found {} valid data request(s) for productId={}", validDataRequestIds.size(), productId);
 
     return context;
+  }
+
+  private static UUID parseDataRequestId(String value) {
+    try {
+      return UUID.fromString(value);
+    } catch (IllegalArgumentException e) {
+      throw new ValidationException("Invalid value for parameter '" + DATA_REQUEST_ID_PARAMETER + "': " + value, e);
+    }
   }
 }

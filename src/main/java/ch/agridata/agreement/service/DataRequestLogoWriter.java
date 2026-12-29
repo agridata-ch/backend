@@ -2,6 +2,7 @@ package ch.agridata.agreement.service;
 
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -55,7 +56,7 @@ public class DataRequestLogoWriter {
         .findByIdAndDataConsumerUid(requestId, agridataSecurityIdentity.getUidOrElseThrow())
         .orElseThrow(() -> new NotFoundException(requestId.toString()));
     if (!DataRequestEntity.DataRequestStateEnum.DRAFT.equals(entity.getStateCode())) {
-      throw new IllegalStateException("Data request with id " + entity.getId() + " is not in status draft");
+      throw new InvalidStateException("Data request with id " + entity.getId() + " is not in status draft");
     }
     return entity;
   }

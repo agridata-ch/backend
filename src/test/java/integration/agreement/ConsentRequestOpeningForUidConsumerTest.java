@@ -359,12 +359,12 @@ class ConsentRequestOpeningForUidConsumerTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"IN_REVIEW", "TERMINATED"})
-  void givenNonActiveDataRequest_whenOpenConsentRequests_thenBadRequestAndNothingCreated(String stateCode)
+  void givenNonActiveDataRequest_whenOpenConsentRequests_thenConflictAndNothingCreated(String stateCode)
       throws JsonProcessingException {
     setDataRequestState(UG75.uuid(), stateCode);
 
     putAs(CONSUMER_BLV_1, UG75.uuid(), Uid.CHE102000001.name(), List.of())
-        .then().statusCode(400);
+        .then().statusCode(409);
 
     assertThat(consentRequestRows(UG75.uuid(), Uid.CHE102000001.name())).isEmpty();
   }

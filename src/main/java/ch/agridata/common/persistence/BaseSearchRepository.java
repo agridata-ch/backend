@@ -7,6 +7,7 @@ import ch.agridata.common.exceptions.SearchSpecificationException;
 import ch.agridata.common.utils.JpaUtil;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
+import jakarta.validation.ValidationException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -34,8 +35,8 @@ public abstract class BaseSearchRepository<T, I> implements PanacheRepositoryBas
    * for multilingual (JSON translation) fields. Translated fields are searched and sorted in the request
    * language ({@link ResourceQueryDto#language()}, defaulting to German). Sorting is restricted to the
    * {@link SearchSpec#sortableFields()} whitelist and column filtering to the
-   * {@link SearchSpec#filterableFields()} whitelist; an unknown key results in an
-   * {@link IllegalArgumentException}.
+   * {@link SearchSpec#filterableFields()} whitelist; an unknown key results in a
+   * {@link ValidationException}.
    *
    * @param resourceQuery The resource query carrying pagination, sorting, search term, column filters and language.
    * @param spec          The static query specification (base query/where, searchable/sortable fields).
@@ -65,7 +66,7 @@ public abstract class BaseSearchRepository<T, I> implements PanacheRepositoryBas
   /**
    * Build the column filter clause: values of the same column are combined with OR, filters on
    * different columns with AND. Filtering on a column outside {@link SearchSpec#filterableFields()}
-   * or with a value that does not fit the column type results in an {@link IllegalArgumentException}.
+   * or with a value that does not fit the column type results in a {@link ValidationException}.
    */
   private static JpaUtil.WhereClause createColumnFilterWhereClause(List<String> filters, Map<String, FilterField> filterableFields) {
     if (filters == null || filters.isEmpty()) {
@@ -82,7 +83,7 @@ public abstract class BaseSearchRepository<T, I> implements PanacheRepositoryBas
       FilterField field = filterableFields.get(entry.getKey());
 
       if (field == null) {
-        throw new IllegalArgumentException("Unsupported filter field: " + entry.getKey());
+        throw new ValidationException("Unsupported filter field: " + entry.getKey());
       }
 
       String paramName = FILTER_PARAM_PREFIX + index++;
@@ -104,7 +105,7 @@ public abstract class BaseSearchRepository<T, I> implements PanacheRepositoryBas
     for (String filter : filters) {
       int separator = filter == null ? -1 : filter.indexOf(':');
       if (separator < 1) {
-        throw new IllegalArgumentException("Invalid filter, expected '<column>:<value>[,<value>]'");
+        throw new ValidationException("Invalid filter, expected '<column>:<value>[,<value>]'");
       }
 
       var values = Arrays.stream(filter.substring(separator + 1).split(","))
@@ -112,7 +113,7 @@ public abstract class BaseSearchRepository<T, I> implements PanacheRepositoryBas
           .filter(StringUtils::isNotEmpty)
           .toList();
       if (values.isEmpty()) {
-        throw new IllegalArgumentException("Filter without value");
+        throw new ValidationException("Filter without value");
       }
 
       valuesByColumn.computeIfAbsent(filter.substring(0, separator).trim(), column -> new LinkedHashSet<>()).addAll(values);
@@ -181,7 +182,7 @@ public abstract class BaseSearchRepository<T, I> implements PanacheRepositoryBas
 
           SearchField field = sortableFields.get(key);
           if (field == null) {
-            throw new IllegalArgumentException("Unsupported sort field: " + key);
+            throw new ValidationException("Unsupported sort field: " + key);
           }
 
           String expression = field.translated() ? "lower(" + field.toHql(language) + ")" : field.toHql(language);

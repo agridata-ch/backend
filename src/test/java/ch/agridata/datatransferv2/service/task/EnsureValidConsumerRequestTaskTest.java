@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import ch.agridata.datatransferv2.service.FlowEnum;
 import ch.agridata.product.dto.DataProductProviderConfigurationDto;
+import jakarta.validation.ValidationException;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,22 +39,22 @@ class EnsureValidConsumerRequestTaskTest {
   @ParameterizedTest
   @NullAndEmptySource
   @ValueSource(strings = {"   "})
-  void givenMissingOrBlankUid_whenApply_thenIllegalArgumentExceptionIsThrown(String uidValue) {
+  void givenMissingOrBlankUid_whenApply_thenValidationExceptionIsThrown(String uidValue) {
     var params = uidValue == null ? Map.<String, String>of() : Map.of("uid", uidValue);
     var context = createContextWithParams(params);
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Missing required request parameters")
         .hasMessageContaining("uid");
   }
 
   @Test
-  void givenNullRequestParameters_whenApply_thenIllegalArgumentExceptionIsThrown() {
+  void givenNullRequestParameters_whenApply_thenValidationExceptionIsThrown() {
     var context = createContext(null, true);
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Missing required request parameters");
   }
 
@@ -71,11 +72,11 @@ class EnsureValidConsumerRequestTaskTest {
   }
 
   @Test
-  void givenConsentFreeProductWithoutDataRequestId_whenApply_thenIllegalArgumentExceptionIsThrown() {
+  void givenConsentFreeProductWithoutDataRequestId_whenApply_thenValidationExceptionIsThrown() {
     var context = createContext(Map.of("uid", VALID_UID), false);
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Missing required request parameters")
         .hasMessageContaining("dataRequestId");
   }

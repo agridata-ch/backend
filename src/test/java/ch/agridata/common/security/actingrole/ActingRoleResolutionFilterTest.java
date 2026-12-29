@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ResourceInfo;
@@ -106,23 +107,23 @@ class ActingRoleResolutionFilterTest {
   }
 
   @Test
-  void givenUnknownActingRoleParam_whenFilter_thenIllegalArgumentException() throws Exception {
+  void givenUnknownActingRoleParam_whenFilter_thenValidationException() throws Exception {
     givenResourceMethod("consumerOrProvider");
     givenUserRoles(CONSUMER_ROLE);
     queryParams.put("actingRole", List.of("FOO"));
 
     assertThatThrownBy(() -> filter.filter(mock(ContainerRequestContext.class)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(ValidationException.class);
   }
 
   @Test
-  void givenActingRoleParamNotInAllowedList_whenFilter_thenIllegalArgumentException() throws Exception {
+  void givenActingRoleParamNotInAllowedList_whenFilter_thenValidationException() throws Exception {
     givenResourceMethod("consumerOrProvider");
     givenUserRoles(CONSUMER_ROLE, ADMIN_ROLE);
     queryParams.put("actingRole", List.of("ADMIN"));
 
     assertThatThrownBy(() -> filter.filter(mock(ContainerRequestContext.class)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(ValidationException.class);
   }
 
   @Test
@@ -146,12 +147,12 @@ class ActingRoleResolutionFilterTest {
   }
 
   @Test
-  void givenNoActingRoleParamAndMultipleMatchingRoles_whenFilter_thenIllegalArgumentException() throws Exception {
+  void givenNoActingRoleParamAndMultipleMatchingRoles_whenFilter_thenValidationException() throws Exception {
     givenResourceMethod("consumerOrProvider");
     givenUserRoles(CONSUMER_ROLE, PROVIDER_ROLE);
 
     assertThatThrownBy(() -> filter.filter(mock(ContainerRequestContext.class)))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("required");
   }
 

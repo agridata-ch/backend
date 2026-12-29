@@ -10,12 +10,12 @@ import ch.agridata.agreement.persistence.ContractRevisionEntity;
 import ch.agridata.agreement.persistence.ContractRevisionRepository;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -108,7 +108,7 @@ public class DataRequestSignatureTypeMutationService {
       DataRequestEntity.DataRequestStateEnum requiredState
   ) {
     if (dataRequestEntity.getStateCode() != requiredState) {
-      throw new ValidationException("Signature type can only be changed when data request is in state " + requiredState);
+      throw new InvalidStateException("Signature type can only be changed when data request is in state " + requiredState);
     }
   }
 
@@ -117,7 +117,7 @@ public class DataRequestSignatureTypeMutationService {
       Function<ContractRevisionEntity, UUID> signatureUserId1Getter
   ) {
     if (signatureUserId1Getter.apply(contractRevision) != null) {
-      throw new ValidationException("Signature type can only be changed before a signature has been applied");
+      throw new InvalidStateException("Signature type can only be changed before a signature has been applied");
     }
   }
 }

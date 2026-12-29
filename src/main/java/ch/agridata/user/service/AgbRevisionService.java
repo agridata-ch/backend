@@ -20,6 +20,7 @@ import ch.agridata.user.persistence.AgbRevisionRepository;
 import ch.agridata.user.persistence.UserRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -139,7 +140,7 @@ public class AgbRevisionService {
       return null;
     }
     if (requested.toLocalDate().isBefore(now.toLocalDate())) {
-      throw new IllegalArgumentException("enforceConsentFrom must not be before today");
+      throw new ValidationException("enforceConsentFrom must not be before today");
     }
     return requested.isBefore(now) ? now : requested;
   }

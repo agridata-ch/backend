@@ -10,6 +10,7 @@ import ch.agridata.agreement.persistence.DataRequestEntity.DataRequestStateEnum;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.common.exceptions.ExportCapacityExhaustedException;
 import ch.agridata.common.exceptions.ExportLimitExceededException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -109,7 +110,7 @@ public class ConsentRequestExportService {
 
   private CsvExport exportAsCsv(DataRequestEntity dataRequest) {
     if (!EXPORTABLE_STATES.contains(dataRequest.getStateCode())) {
-      throw new IllegalStateException("Data request with id " + dataRequest.getId() + " is not in status active or paused");
+      throw new InvalidStateException("Data request with id " + dataRequest.getId() + " is not in status active or paused");
     }
     var startedAt = System.nanoTime();
     var rowCount = consentRequestRepository.countActiveByDataRequestId(dataRequest.getId());

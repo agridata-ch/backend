@@ -1,5 +1,6 @@
 package ch.agridata.datatransferv2.service;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.datatransferv2.service.flows.BurBasedPostValidationFlow;
 import ch.agridata.datatransferv2.service.flows.BurBasedPreValidationFlow;
 import ch.agridata.datatransferv2.service.flows.UidBasedPostValidationFlow;
@@ -40,7 +41,7 @@ public class FlowProvider {
   public FlowWithProductProviderConfiguration getFlowByProduct(UUID productId) {
     var productProviderConfiguration = dataProductApi.getProviderConfigurationById(productId);
     if (productProviderConfiguration.restClientIdentifierCode() == null) {
-      throw new IllegalStateException("Product " + productId + " has no rest client configured and cannot be transferred");
+      throw new InvalidStateException("Product " + productId + " has no rest client configured and cannot be transferred");
     }
     var flowEnum = FlowEnum.valueOf(productProviderConfiguration.flowCode());
 

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ch.agridata.agreement.api.ConsentRequestApi;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.datatransferv2.dto.ProducerIdentifier;
 import ch.agridata.product.api.DataProviderRestClient;
@@ -66,17 +67,17 @@ class ChangeDetectionServiceTest {
   ChangeDetectionService service;
 
   @Test
-  void givenNullChangeDetectionPathTemplate_whenGetModifiedProducers_thenThrowsIllegalArgumentException() {
+  void givenNullChangeDetectionPathTemplate_whenGetModifiedProducers_thenThrowsInvalidStateException() {
     var config = configBuilder().restClientChangeDetectionPathTemplate(null).build();
     when(dataProductQueryService.getProviderConfigurationById(PRODUCT_ID)).thenReturn(config);
 
     assertThatThrownBy(() -> service.getModifiedProducers(PRODUCT_ID, LAST_MODIFIED_FROM))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("Change detection is not supported for product=" + PRODUCT_ID);
   }
 
   @Test
-  void givenBurBasedFlow_whenGetModifiedProducers_thenThrowsIllegalArgumentException() {
+  void givenBurBasedFlow_whenGetModifiedProducers_thenThrowsInvalidStateException() {
     var config = configBuilder()
         .flowCode("BUR_BASED_POST_VALIDATION")
         .restClientChangeDetectionPathTemplate("/changes?since={{LAST_CHANGED_SINCE_DATE_TIME}}")
@@ -84,13 +85,13 @@ class ChangeDetectionServiceTest {
     when(dataProductQueryService.getProviderConfigurationById(PRODUCT_ID)).thenReturn(config);
 
     assertThatThrownBy(() -> service.getModifiedProducers(PRODUCT_ID, LAST_MODIFIED_FROM))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("Change detection is not supported for product=" + PRODUCT_ID);
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"UNBOUND_UID_BASED_POST_VALIDATION", "UNBOUND_BUR_BASED_POST_VALIDATION"})
-  void givenUnboundFlow_whenGetModifiedProducers_thenThrowsIllegalArgumentException(String flowCode) {
+  void givenUnboundFlow_whenGetModifiedProducers_thenThrowsInvalidStateException(String flowCode) {
     var config = configBuilder()
         .flowCode(flowCode)
         .restClientChangeDetectionPathTemplate("/changes?since={{LAST_CHANGED_SINCE_DATE_TIME}}")
@@ -98,7 +99,7 @@ class ChangeDetectionServiceTest {
     when(dataProductQueryService.getProviderConfigurationById(PRODUCT_ID)).thenReturn(config);
 
     assertThatThrownBy(() -> service.getModifiedProducers(PRODUCT_ID, LAST_MODIFIED_FROM))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("Change detection is not supported for product=" + PRODUCT_ID);
   }
 

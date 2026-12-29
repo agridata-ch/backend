@@ -12,6 +12,7 @@ import ch.agridata.auditing.api.AuditingApi;
 import ch.agridata.common.dto.PageResponseDto;
 import ch.agridata.common.dto.ResourceQueryDto;
 import ch.agridata.common.dto.SupportedLanguage;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.user.dto.AgbAcceptanceOverviewDto;
 import ch.agridata.user.dto.AgbAcceptanceStatusEnum;
@@ -27,8 +28,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -141,10 +140,9 @@ public class UserService {
   public void acceptCurrentAgb(UUID agbRevisionId) {
     var revision = agbRevisionService.getCurrentRevision();
     if (!revision.id().equals(agbRevisionId)) {
-      throw new WebApplicationException(
+      throw new InvalidStateException(
           "Accepted AGB revision id '%s' does not match the currently valid revision '%s'."
-              .formatted(agbRevisionId, revision.id()),
-          Response.Status.CONFLICT);
+              .formatted(agbRevisionId, revision.id()));
     }
 
     var user = userRepository.findById(identity.getUserId());

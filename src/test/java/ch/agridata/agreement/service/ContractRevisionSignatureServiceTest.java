@@ -20,6 +20,7 @@ import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.SignatureTypeEnum;
 import ch.agridata.agreement.utils.DataRequestTestUtils;
 import ch.agridata.common.exceptions.ContractTemplateOutdatedException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import io.quarkus.oidc.UserInfo;
 import jakarta.validation.ValidationException;
@@ -131,7 +132,23 @@ class ContractRevisionSignatureServiceTest {
   }
 
   @Test
-  void givenRevisionNotCurrent_whenSignContractRevision_thenThrowValidationException() {
+  void givenUnknownRevision_whenSignContractRevision_thenThrowNotFoundException() {
+    when(agridataSecurityIdentity.getUidOrElseThrow()).thenReturn(USER_UID);
+    when(contractRevisionRepository.findByIdAndDataConsumerUid(CONTRACT_REVISION_ID, USER_UID)).thenReturn(Optional.empty());
+    when(contractRevisionRepository.findByIdOptional(CONTRACT_REVISION_ID)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+        () -> signatureService.signContractRevisionAsConsumer(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_CONSUMER_01, VERIFICATION_ID,
+            OTP_CODE))
+        .isInstanceOf(NotFoundException.class);
+    assertThatThrownBy(
+        () -> signatureService.signContractRevisionAsProvider(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_PROVIDER_01, VERIFICATION_ID,
+            OTP_CODE))
+        .isInstanceOf(NotFoundException.class);
+  }
+
+  @Test
+  void givenRevisionNotCurrent_whenSignContractRevision_thenThrowInvalidStateException() {
     dataRequest.setCurrentContractRevisionId(UUID.randomUUID());
     when(agridataSecurityIdentity.getUidOrElseThrow()).thenReturn(USER_UID);
     when(contractRevisionRepository.findByIdAndDataConsumerUid(CONTRACT_REVISION_ID, USER_UID))
@@ -140,7 +157,7 @@ class ContractRevisionSignatureServiceTest {
     assertThatThrownBy(
         () -> signatureService.signContractRevisionAsConsumer(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_CONSUMER_01, VERIFICATION_ID,
             OTP_CODE))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("no longer current");
 
     verifyNoInteractions(dataRequestStateService);
@@ -182,7 +199,7 @@ class ContractRevisionSignatureServiceTest {
   }
 
   @Test
-  void givenUserAlreadySigned_whenSignContractRevision_thenThrowValidationException() {
+  void givenUserAlreadySigned_whenSignContractRevision_thenThrowInvalidStateException() {
     existingRevision.setConsumerSignatureUserId1(USER_ID);
     setupSecurityContext();
     when(contractRevisionRepository.findByIdAndDataConsumerUid(CONTRACT_REVISION_ID, USER_UID))
@@ -191,14 +208,14 @@ class ContractRevisionSignatureServiceTest {
     assertThatThrownBy(
         () -> signatureService.signContractRevisionAsConsumer(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_CONSUMER_02, VERIFICATION_ID,
             OTP_CODE))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("already signed");
 
     verifyNoInteractions(dataRequestStateService);
   }
 
   @Test
-  void givenWrongSigningOrder_whenSignContractRevisionAsConsumer_thenThrowValidationException() {
+  void givenWrongSigningOrder_whenSignContractRevisionAsConsumer_thenThrowInvalidStateException() {
     setupSecurityContext();
     when(contractRevisionRepository.findByIdAndDataConsumerUid(CONTRACT_REVISION_ID, USER_UID))
         .thenReturn(Optional.of(existingRevision));
@@ -206,14 +223,14 @@ class ContractRevisionSignatureServiceTest {
     assertThatThrownBy(
         () -> signatureService.signContractRevisionAsConsumer(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_CONSUMER_02, VERIFICATION_ID,
             OTP_CODE))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("Must sign first signature slot before signing the second one");
 
     verifyNoInteractions(dataRequestStateService);
   }
 
   @Test
-  void givenWrongSigningOrder_whenSignContractRevisionAsProvider_thenThrowValidationException() {
+  void givenWrongSigningOrder_whenSignContractRevisionAsProvider_thenThrowInvalidStateException() {
     setupSecurityContext();
     when(contractRevisionRepository.findByIdOptional(CONTRACT_REVISION_ID))
         .thenReturn(Optional.of(existingRevision));
@@ -222,14 +239,14 @@ class ContractRevisionSignatureServiceTest {
     assertThatThrownBy(
         () -> signatureService.signContractRevisionAsProvider(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_PROVIDER_02, VERIFICATION_ID,
             OTP_CODE))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("Must sign first signature slot before signing the second one");
 
     verifyNoInteractions(dataRequestStateService);
   }
 
   @Test
-  void givenSlotAlreadyOccupied_whenSignContractRevision_thenThrowValidationException() {
+  void givenSlotAlreadyOccupied_whenSignContractRevision_thenThrowInvalidStateException() {
     existingRevision.setConsumerSignatureTimestamp1(LocalDateTime.now());
     setupSecurityContext();
     when(contractRevisionRepository.findByIdAndDataConsumerUid(CONTRACT_REVISION_ID, USER_UID))
@@ -238,7 +255,7 @@ class ContractRevisionSignatureServiceTest {
     assertThatThrownBy(
         () -> signatureService.signContractRevisionAsConsumer(CONTRACT_REVISION_ID, SignatureSlotCodeEnum.DATA_CONSUMER_01, VERIFICATION_ID,
             OTP_CODE))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("Signature already exists for this slot");
 
     verifyNoInteractions(dataRequestStateService);

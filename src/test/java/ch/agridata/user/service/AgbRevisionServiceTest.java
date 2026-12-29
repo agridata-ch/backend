@@ -27,6 +27,7 @@ import ch.agridata.user.mapper.AgbRevisionMapper;
 import ch.agridata.user.persistence.AgbRevisionEntity;
 import ch.agridata.user.persistence.AgbRevisionRepository;
 import ch.agridata.user.persistence.UserRepository;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
@@ -125,7 +126,7 @@ class AgbRevisionServiceTest {
     var lastMinuteOfYesterday = LocalDateTime.now(FIXED_CLOCK).toLocalDate().atStartOfDay().minusNanos(1);
     var createDto = new AgbRevisionCreateDto("2.0", lastMinuteOfYesterday, new AgbTextDto("<p>de</p>", "<p>fr</p>", "<p>it</p>"));
 
-    assertThatThrownBy(() -> agbRevisionService.createRevision(createDto)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> agbRevisionService.createRevision(createDto)).isInstanceOf(ValidationException.class);
     verify(agbRevisionRepository, never()).persist(any(AgbRevisionEntity.class));
   }
 

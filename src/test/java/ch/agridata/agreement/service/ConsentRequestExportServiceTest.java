@@ -13,6 +13,7 @@ import ch.agridata.agreement.persistence.DataRequestEntity.DataRequestStateEnum;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.common.exceptions.ExportCapacityExhaustedException;
 import ch.agridata.common.exceptions.ExportLimitExceededException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -153,7 +154,7 @@ class ConsentRequestExportServiceTest {
     givenDataRequestOfCurrentConsumer(stateCode);
 
     assertThatThrownBy(() -> service.exportConsentRequestsOfDataRequestOfCurrentConsumerAsCsv(DATA_REQUEST_ID))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
     verify(consentRequestRepository, never()).findActiveExportProjectionsByDataRequestId(any());
   }
 
@@ -164,7 +165,7 @@ class ConsentRequestExportServiceTest {
     givenDataRequestVisibleToAdmin(stateCode);
 
     assertThatThrownBy(() -> service.exportConsentRequestsOfDataRequestAsCsv(DATA_REQUEST_ID))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InvalidStateException.class);
     verify(consentRequestRepository, never()).findActiveExportProjectionsByDataRequestId(any());
   }
 

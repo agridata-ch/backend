@@ -3,6 +3,7 @@ package ch.agridata.common.security;
 import static ch.agridata.common.utils.AuthenticationUtil.CONSUMER_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.SUPPORT_ROLE;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.exceptions.UidClaimMissingException;
 import com.fasterxml.uuid.Generators;
 import io.quarkus.oidc.UserInfo;
@@ -15,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 /**
@@ -125,8 +127,8 @@ public class AgridataSecurityIdentity {
   }
 
   public String getMobileNumberOrElseThrow() {
-    return getMobileNumber().orElseThrow(
-        () -> new IllegalStateException("User with agateLoginId " + getAgateLoginId() + " has no mobile number assigned"));
+    return getMobileNumber().filter(StringUtils::isNotBlank).orElseThrow(
+        () -> new InvalidStateException("User with agateLoginId " + getAgateLoginId() + " has no mobile number assigned"));
   }
 
   public Optional<String> getMobileNumber() {

@@ -10,11 +10,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import ch.agridata.datatransferv2.service.FlowEnum;
 import ch.agridata.product.api.DataProviderRestClient;
 import ch.agridata.product.api.DataProviderRestClientProviderApi;
 import ch.agridata.product.dto.DataProductProviderConfigurationDto;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.core.Response;
 import java.util.Map;
 import java.util.UUID;
@@ -84,7 +86,7 @@ class BuildProviderRequestTaskTest {
   }
 
   @Test
-  void givenUnsupportedMethod_whenApply_thenIllegalArgumentExceptionIsThrown() {
+  void givenUnsupportedMethod_whenApply_thenTechnicalExceptionIsThrown() {
     var productConfig = createProductConfig("DELETE", "/api/data", null);
     var context = createContext(productConfig);
 
@@ -92,17 +94,17 @@ class BuildProviderRequestTaskTest {
 
     // The exception is thrown when building the supplier (during apply), not when executing it
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(TechnicalException.class)
         .hasMessageContaining("Unsupported rest client method: DELETE");
   }
 
   @Test
-  void givenMissingPlaceholder_whenApply_thenIllegalArgumentExceptionIsThrown() {
+  void givenMissingPlaceholder_whenApply_thenValidationExceptionIsThrown() {
     var productConfig = createProductConfig("POST", "/api/data", "{\"missing\": \"{{notFound}}\"}");
     var context = createContext(productConfig);
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Parameter 'notFound' not found");
 
     verifyNoInteractions(dataProviderRestClientProviderApi);

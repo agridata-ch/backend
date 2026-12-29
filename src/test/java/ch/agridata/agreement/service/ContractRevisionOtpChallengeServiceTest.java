@@ -13,6 +13,7 @@ import ch.agridata.agreement.persistence.ContractRevisionEntity;
 import ch.agridata.agreement.persistence.OtpChallengeEntity;
 import ch.agridata.common.exceptions.ContractTemplateOutdatedException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -87,24 +88,24 @@ class ContractRevisionOtpChallengeServiceTest {
 
   @ParameterizedTest
   @EnumSource(value = SignatureSlotCodeEnum.class, names = {"DATA_PROVIDER_01", "DATA_PROVIDER_02"})
-  void givenInvalidSlotIdByConsumer_whenCreateOtpChallenge_thenThrowIllegalArgumentException(SignatureSlotCodeEnum signatureSlotCode) {
+  void givenInvalidSlotIdByConsumer_whenCreateOtpChallenge_thenThrowValidationException(SignatureSlotCodeEnum signatureSlotCode) {
     when(contractRevisionQueryService.getAsConsumer(CONTRACT_REVISION_ID))
         .thenReturn(currentRevision());
 
     assertThatThrownBy(() -> contractRevisionOtpChallengeService.createOtpChallengeAsConsumer(CONTRACT_REVISION_ID, signatureSlotCode))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Invalid consumer signature slot id");
   }
 
   @ParameterizedTest
   @EnumSource(value = SignatureSlotCodeEnum.class, names = {"DATA_CONSUMER_01", "DATA_CONSUMER_02"})
-  void givenInvalidSlotIdByProvider_whenCreateOtpChallenge_thenThrowIllegalArgumentException(SignatureSlotCodeEnum signatureSlotCode) {
+  void givenInvalidSlotIdByProvider_whenCreateOtpChallenge_thenThrowValidationException(SignatureSlotCodeEnum signatureSlotCode) {
     when(contractRevisionQueryService.getAsProvider(CONTRACT_REVISION_ID))
         .thenReturn(currentRevision());
 
     assertThatThrownBy(() -> contractRevisionOtpChallengeService.createOtpChallengeAsProvider(CONTRACT_REVISION_ID,
         signatureSlotCode))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Invalid provider signature slot id");
   }
 

@@ -9,6 +9,7 @@ import ch.agridata.agreement.mapper.ContractRevisionMapper;
 import ch.agridata.agreement.persistence.ContractRevisionEntity;
 import ch.agridata.agreement.persistence.ContractRevisionRepository;
 import ch.agridata.agreement.persistence.SignatureTypeEnum;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -52,7 +53,7 @@ public class ContractRevisionSignatureService {
                 contractRevisionId,
                 agridataSecurityIdentity.getUidOrElseThrow()
             )
-            .orElseThrow(() -> new ValidationException("Contract revision not found"));
+            .orElseThrow(() -> new NotFoundException("Contract revision not found"));
 
     verifyContractRevisionIsCurrent(contractRevisionId, revisionToSign);
     ContractTemplateVersionEnum.verifyIsCurrent(revisionToSign.getContractTemplateVersion());
@@ -111,7 +112,7 @@ public class ContractRevisionSignatureService {
       String otpCode
   ) {
     ContractRevisionEntity revisionToSign = contractRevisionRepository.findByIdOptional(contractRevisionId)
-        .orElseThrow(() -> new ValidationException("Contract revision not found"));
+        .orElseThrow(() -> new NotFoundException("Contract revision not found"));
 
     verifyIsAssignedToCurrentProvider(revisionToSign);
     verifyContractRevisionIsCurrent(contractRevisionId, revisionToSign);
@@ -185,7 +186,7 @@ public class ContractRevisionSignatureService {
   private static void verifyContractRevisionIsCurrent(UUID contractRevisionId, ContractRevisionEntity revisionToSign) {
     UUID currentActiveId = revisionToSign.getDataRequest().getCurrentContractRevisionId();
     if (!contractRevisionId.equals(currentActiveId)) {
-      throw new ValidationException("This contract version is no longer current. Please refresh.");
+      throw new InvalidStateException("This contract version is no longer current. Please refresh.");
     }
   }
 
@@ -194,7 +195,7 @@ public class ContractRevisionSignatureService {
         || Objects.equals(currentRevision.getConsumerSignatureUserId2(), userId)
         || Objects.equals(currentRevision.getProviderSignatureUserId1(), userId)
         || Objects.equals(currentRevision.getProviderSignatureUserId2(), userId)) {
-      throw new ValidationException("User has already signed this contract");
+      throw new InvalidStateException("User has already signed this contract");
     }
   }
 
@@ -206,7 +207,7 @@ public class ContractRevisionSignatureService {
     };
 
     if (!slotIsValid) {
-      throw new ValidationException("Must sign first signature slot before signing the second one");
+      throw new InvalidStateException("Must sign first signature slot before signing the second one");
     }
   }
 
@@ -219,7 +220,7 @@ public class ContractRevisionSignatureService {
     };
 
     if (alreadySigned) {
-      throw new ValidationException("Signature already exists for this slot");
+      throw new InvalidStateException("Signature already exists for this slot");
     }
   }
 

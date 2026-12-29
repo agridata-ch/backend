@@ -20,10 +20,10 @@ import ch.agridata.agreement.mapper.ConsentRequestMapperImpl;
 import ch.agridata.agreement.persistence.ConsentRequestEntity;
 import ch.agridata.agreement.persistence.ConsentRequestRepository;
 import ch.agridata.agreement.persistence.DataRequestEntity;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.user.api.UserApi;
 import ch.agridata.user.dto.UidDto;
-import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
@@ -252,7 +252,7 @@ class ConsentRequestStateServiceTest {
     when(identity.getUidOrElseThrow()).thenReturn(CONSUMER_UID);
     when(consentRequestRepository.findActiveByIdAndDataConsumerUid(id, CONSUMER_UID)).thenReturn(Optional.of(consentRequest));
 
-    assertThrows(ValidationException.class, () -> updateAsConsumer(id, WITHDRAWN));
+    assertThrows(InvalidStateException.class, () -> updateAsConsumer(id, WITHDRAWN));
     assertEquals(LEGALLY_PERMITTED, consentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
@@ -282,7 +282,7 @@ class ConsentRequestStateServiceTest {
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(DATA_REQUEST_ID, UID))
         .thenReturn(List.of(uidConsentRequest, consentRequest(UUID.randomUUID(), BUR1, GRANTED, null)));
 
-    assertThrows(ValidationException.class, () -> updateAsConsumer(id, WITHDRAWN));
+    assertThrows(InvalidStateException.class, () -> updateAsConsumer(id, WITHDRAWN));
     assertEquals(GRANTED, uidConsentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
@@ -294,7 +294,7 @@ class ConsentRequestStateServiceTest {
     when(identity.getUidOrElseThrow()).thenReturn(CONSUMER_UID);
     when(consentRequestRepository.findActiveByIdAndDataConsumerUid(id, CONSUMER_UID)).thenReturn(Optional.of(consentRequest));
 
-    assertThrows(ValidationException.class, () -> updateAsConsumer(id, WITHDRAWN));
+    assertThrows(InvalidStateException.class, () -> updateAsConsumer(id, WITHDRAWN));
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
 
@@ -306,7 +306,7 @@ class ConsentRequestStateServiceTest {
     when(identity.getUidOrElseThrow()).thenReturn(CONSUMER_UID);
     when(consentRequestRepository.findActiveByIdAndDataConsumerUid(id, CONSUMER_UID)).thenReturn(Optional.of(consentRequest));
 
-    assertThrows(IllegalStateException.class, () -> updateAsConsumer(id, OPENED));
+    assertThrows(InvalidStateException.class, () -> updateAsConsumer(id, OPENED));
     assertEquals(WITHDRAWN, consentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
     verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), any());
@@ -319,7 +319,7 @@ class ConsentRequestStateServiceTest {
     when(identity.getUidOrElseThrow()).thenReturn(CONSUMER_UID);
     when(consentRequestRepository.findActiveByIdAndDataConsumerUid(id, CONSUMER_UID)).thenReturn(Optional.of(consentRequest));
 
-    assertThrows(ValidationException.class, () -> updateAsConsumer(id, GRANTED));
+    assertThrows(InvalidStateException.class, () -> updateAsConsumer(id, GRANTED));
     assertEquals(OPENED, consentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
@@ -357,7 +357,7 @@ class ConsentRequestStateServiceTest {
     burConsentRequest.getDataRequest().setStateCode(dataRequestState);
     when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(burId, List.of(UID))).thenReturn(Optional.of(burConsentRequest));
 
-    assertThrows(IllegalStateException.class, () -> update(burId, GRANTED));
+    assertThrows(InvalidStateException.class, () -> update(burId, GRANTED));
     assertEquals(OPENED, burConsentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
     verify(consentRequestSyncService, never()).syncUidConsentRequestStateWithBurConsentRequests(any(), any());
@@ -372,7 +372,7 @@ class ConsentRequestStateServiceTest {
     when(consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(DATA_REQUEST_ID, UID))
         .thenReturn(List.of(uidConsentRequest, consentRequest(UUID.randomUUID(), BUR1, GRANTED, null)));
 
-    assertThrows(ValidationException.class, () -> update(id, GRANTED));
+    assertThrows(InvalidStateException.class, () -> update(id, GRANTED));
     assertEquals(OPENED, uidConsentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
   }
@@ -416,7 +416,7 @@ class ConsentRequestStateServiceTest {
     when(consentRequestRepository.findActiveNotWithdrawnByIdAndDataProducerUids(burId, List.of(UID)))
         .thenReturn(Optional.of(burConsentRequest));
 
-    assertThrows(ValidationException.class, () -> update(burId, OPENED));
+    assertThrows(InvalidStateException.class, () -> update(burId, OPENED));
 
     assertEquals(OPENED, burConsentRequest.getStateCode());
     verify(auditingService, never()).logConsentRequestStateChange(any(), any());
@@ -440,7 +440,7 @@ class ConsentRequestStateServiceTest {
     var burConsentRequest = consentRequest(UUID.randomUUID(), BUR1, GRANTED, FIXED_LOCAL_NOW.minusDays(5));
 
     assertThrows(
-        ValidationException.class,
+        InvalidStateException.class,
         () -> consentRequestStateService.reopenWithdrawnConsentRequest(burConsentRequest, ConsentRequestStateService.Actor.CONSUMER)
     );
 

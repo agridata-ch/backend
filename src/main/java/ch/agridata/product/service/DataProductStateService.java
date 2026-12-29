@@ -3,6 +3,7 @@ package ch.agridata.product.service;
 import static ch.agridata.common.utils.AuthenticationUtil.ADMIN_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.PROVIDER_ROLE;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.utils.ValidationSchemaGenerator;
 import ch.agridata.product.dto.DataProductDto;
@@ -58,11 +59,12 @@ public class DataProductStateService {
   private DataProductDto setStateTo(DataProductEntity dataProduct, DataProductStateEnum newState) {
     if (dataProduct.getStateCode() != ch.agridata.product.persistence.DataProductStateEnum.DRAFT
         || newState != DataProductStateEnum.ACTIVE) {
-      throw new IllegalStateException("Unable to transition from state " + dataProduct.getStateCode() + " to " + newState);
+      throw new InvalidStateException("Unable to transition from state " + dataProduct.getStateCode() + " to " + newState);
     }
     if (dataProductDocumentRepository.existsByDataProductIdAndScanStatusNot(dataProduct.getId(), DocumentScanStatusEnum.AVAILABLE)) {
-      throw new IllegalStateException(
-          "Unable to transition to " + newState + ": not all documents of data product " + dataProduct.getId() + " are available");
+      throw new InvalidStateException(
+          "Unable to transition to " + newState + ": not all documents of data product " + dataProduct.getId() + " are available"
+      );
     }
     validate(dataProductMapper.toUpdateDto(dataProduct), ValidationSchemaGenerator.Submit.class);
     dataProduct.setStateCode(dataProductMapper.toPersistenceDataProductStateEnum(newState));

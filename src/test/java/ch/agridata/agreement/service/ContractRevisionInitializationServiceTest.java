@@ -20,6 +20,7 @@ import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.utils.DataRequestTestUtils;
 import ch.agridata.burregister.api.BurRegisterServiceApi;
 import ch.agridata.burregister.dto.BurRegisterOrganisationDto;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
 import ch.agridata.product.dto.DataProviderDto;
@@ -96,14 +97,14 @@ class ContractRevisionInitializationServiceTest {
   }
 
   @Test
-  void givenDataRequestWithCurrentContractRevision_whenCreateAndAssignInitialRevision_thenThrowIllegalStateException() {
+  void givenDataRequestWithCurrentContractRevision_whenCreateAndAssignInitialRevision_thenThrowTechnicalException() {
     DataRequestEntity dataRequest = DataRequestTestUtils.buildEntity();
     UUID contractRevisionId = UUID.fromString("00000000-0000-0000-0000-000000000001");
     dataRequest.setCurrentContractRevisionId(contractRevisionId);
 
-    IllegalStateException exception =
+    TechnicalException exception =
         assertThrows(
-            IllegalStateException.class,
+            TechnicalException.class,
             () -> contractRevisionInitializationService.createAndAssignInitialRevision(dataRequest)
         );
 
