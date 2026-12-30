@@ -1,3 +1,9 @@
+## [1.26.0-rc.2](https://github.com/agridata-ch/backend/compare/v1.26.0-rc.1...v1.26.0-rc.2) (2026-12-30)
+
+### Features
+
+* **cicd:** pinned hashes for github actions ([944c54a](https://github.com/agridata-ch/backend/commit/944c54aa7f57ad4d8793d08764ed744c76a73ccc)), closes [DIGIB2-2010](https://blw-ofag-ufag.atlassian.net/browse/DIGIB2-2010)
+
 ## [1.26.0-rc.1](https://github.com/agridata-ch/backend/compare/v1.25.1-rc.2...v1.26.0-rc.1) (2026-12-22)
 
 ### Features
