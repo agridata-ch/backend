@@ -18,8 +18,10 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +43,7 @@ import ch.agridata.product.persistence.DataProductDocumentRepository;
 import ch.agridata.product.service.DataProductDocumentScanService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import integration.testutils.AuthTestUtils;
+import integration.testutils.PdfTestUtils;
 import integration.testutils.TestDataIdentifiers;
 import integration.testutils.TestUserEnum;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -72,7 +75,7 @@ class DataProductControllerV2Test {
   String agisApiUrl;
 
   private static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new JsonNullableModule());
-  private static final byte[] SAMPLE_PDF = "%PDF-1.4\ndocument-actions-test\n".getBytes(StandardCharsets.UTF_8);
+  private static final byte[] SAMPLE_PDF = PdfTestUtils.createSinglePagePdf();
 
   // The GuardDutyScanSimulator is local-profile only and scans on a 3s schedule, so it is unsuitable for tests.
   // PdfStorageApi is mocked to stand in for S3 (upload/download). DataProductDocumentScanService is mocked so an upload
@@ -849,6 +852,39 @@ class DataProductControllerV2Test {
   }
 
   @Test
+  void givenPdfPrefixWithInvalidContent_whenUpload_thenBadRequestAndNotStored() {
+    UUID productId = createEmptyDraft(PROVIDER_1);
+
+    AuthTestUtils.requestAs(PROVIDER_1)
+        .contentType(MediaType.MULTIPART_FORM_DATA)
+        .multiPart("document", "report.pdf", "%PDF-1.4\nnot-a-pdf".getBytes(StandardCharsets.UTF_8), "application/pdf")
+        .when()
+        .post(DataProductControllerV2.PATH + "/" + productId + "/documents")
+        .then()
+        .statusCode(400);
+
+    verify(pdfStorageApi, never()).upload(any(), any(), any());
+    assertThat(findDocuments(productId)).isEmpty();
+  }
+
+  @Test
+  void givenUnsafeFileName_whenUploadAndDownload_thenNormalizedNameIsUsed() {
+    when(pdfStorageApi.download(anyString(), anyString())).thenReturn(SAMPLE_PDF);
+    UUID productId = createEmptyDraft(PROVIDER_1);
+
+    DataProductDocumentMetadataDto document = uploadDocument(PROVIDER_1, productId, "evil.exe", SAMPLE_PDF);
+    forceScanStatus(document.id(), ch.agridata.product.persistence.DocumentScanStatusEnum.AVAILABLE);
+
+    assertThat(document.fileName()).isEqualTo("evil.exe.pdf");
+    AuthTestUtils.requestAs(PROVIDER_1)
+        .when()
+        .get(DataProductControllerV2.PATH + "/" + productId + "/documents/" + document.id() + "/download")
+        .then()
+        .statusCode(200)
+        .header("Content-Disposition", equalTo("attachment; filename=\"evil.exe.pdf\"; filename*=UTF-8''evil.exe.pdf"));
+  }
+
+  @Test
   void givenWrongContentType_whenUpload_thenBadRequest() {
     UUID productId = createEmptyDraft(PROVIDER_1);
 
@@ -1004,7 +1040,7 @@ class DataProductControllerV2Test {
         .header("Content-Disposition", containsString("report.pdf"))
         .extract().asByteArray();
 
-    assertThat(new String(content, StandardCharsets.UTF_8)).isEqualTo(new String(SAMPLE_PDF, StandardCharsets.UTF_8));
+    assertThat(content).isEqualTo(SAMPLE_PDF);
   }
 
   @Test

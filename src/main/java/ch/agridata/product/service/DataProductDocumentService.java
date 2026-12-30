@@ -39,7 +39,7 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
  * {@link DataProductDocumentScanService}; this class only triggers the scan polling via
  * identity-propagating async execution on virtual threads (see {@link BackgroundTaskRunner}).
  *
- * @CommentLastReviewed 2026-09-09
+ * @CommentLastReviewed 2026-12-30
  */
 
 @Slf4j
@@ -53,6 +53,9 @@ public class DataProductDocumentService {
   private static final long LONG_POLL_TIMEOUT_MILLIS = 10_000;
   private static final long LONG_POLL_INTERVAL_MILLIS = 1_000;
   private static final long MAX_DOCUMENTS_PER_DATA_PRODUCT = 5;
+  private static final String PDF_EXTENSION = ".pdf";
+  private static final String FALLBACK_BASE_NAME = "document";
+  private static final int MAX_BASE_NAME_LENGTH = 1024 - PDF_EXTENSION.length();
 
   private final DataProductDocumentRepository dataProductDocumentRepository;
   private final DataProductDocumentMapper dataProductDocumentMapper;
@@ -102,7 +105,7 @@ public class DataProductDocumentService {
         var documentEntity = DataProductDocumentEntity.builder()
             .id(documentId)
             .dataProduct(dataProductEntity)
-            .originalFilename(fileUpload.fileName())
+            .originalFilename(normalizeFileName(fileUpload.fileName()))
             .sizeBytes(fileUpload.size())
             .scanStatus(DocumentScanStatusEnum.PENDING_SCAN)
             .build();
@@ -119,6 +122,21 @@ public class DataProductDocumentService {
       safeDeleteOrphan(documentId);
       throw e;
     }
+  }
+
+  /**
+   * Removes path separators, control characters and double quotes from the client-supplied name and ensures a .pdf extension.
+   */
+  private static String normalizeFileName(String fileName) {
+    var baseName = fileName
+        .replaceAll("[\\p{Cc}/\\\\\"]", "")
+        .trim()
+        .replaceFirst("(?i)\\.pdf$", "");
+    if (baseName.length() > MAX_BASE_NAME_LENGTH) {
+      baseName = baseName.substring(0, MAX_BASE_NAME_LENGTH);
+    }
+    baseName = baseName.trim();
+    return (baseName.isEmpty() ? FALLBACK_BASE_NAME : baseName) + PDF_EXTENSION;
   }
 
   private void verifyDocumentLimit(UUID dataProductId) {

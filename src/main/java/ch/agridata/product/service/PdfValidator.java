@@ -7,27 +7,29 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.apache.pdfbox.Loader;
 
 /**
  * Verifies that an upload really is a PDF.
  *
- * <p>Two independent gates:
+ * <p>Three independent gates:
  * <ol>
- *   <li>the declared multipart Content-Type must be {@code application/pdf}; and
- *   <li>the actual bytes must begin with the {@code %PDF-} magic prefix.
+ *   <li>the declared multipart Content-Type must be {@code application/pdf};
+ *   <li>the actual bytes must begin with the {@code %PDF-} magic prefix; and
+ *   <li>PDFBox must be able to parse the file, and it must contain at least one page.
  * </ol>
  *
  * <p>This is a cheap hygiene gate, not the malware boundary - GuardDuty is. Its purpose is to
  * reject an upload that declares {@code application/pdf} but carries different bytes (or vice
- * versa) before it costs an S3 put and a scan cycle. For a PDF-only path a signature check is
- * sufficient; a content-detection library (Tika) would only re-check the same {@code %PDF-}
- * signature. If AgriData later accepts multiple formats - where magic bytes get format-specific
- * and containers overlap (a {@code .docx} is a ZIP) - reach for Tika then.
+ * versa) before it costs an S3 put and a scan cycle. The signature alone is not sufficient, since
+ * any file can be prefixed with {@code %PDF-}; a content-detection library (Tika) would only
+ * re-check that same signature. If AgriData later accepts multiple formats - where magic bytes get
+ * format-specific and containers overlap (a {@code .docx} is a ZIP) - reach for Tika then.
  *
- * <p>Detection reads only the first bytes from the temp file on disk, so nothing is buffered in
- * memory and no content is logged.
+ * <p>PDFs that need a password to open cannot be parsed and are therefore rejected as well. No
+ * content is logged.
  *
- * @CommentLastReviewed 2026-07-10
+ * @CommentLastReviewed 2026-12-30
  */
 
 @ApplicationScoped
@@ -39,12 +41,13 @@ public class PdfValidator {
   public void validate(String declaredContentType, Path file) {
     if (declaredContentType == null
         || !PDF.equalsIgnoreCase(stripParameters(declaredContentType))) {
-      throw new ValidationException(
-          "Declared Content-Type must be application/pdf");
+      throw new ValidationException("Declared Content-Type must be application/pdf");
     }
     if (!hasPdfMagic(file)) {
-      throw new ValidationException(
-          "File content is not a valid PDF (magic bytes mismatch)");
+      throw new ValidationException("File content is not a valid PDF (magic bytes mismatch)");
+    }
+    if (!isParsablePdf(file)) {
+      throw new ValidationException("File content is not a valid PDF (not parsable)");
     }
   }
 
@@ -62,6 +65,15 @@ public class PdfValidator {
       return true;
     } catch (IOException _) {
       throw new ValidationException("Could not read uploaded file for validation");
+    }
+  }
+
+  private boolean isParsablePdf(Path file) {
+    try (var document = Loader.loadPDF(file.toFile())) {
+      return document.getNumberOfPages() > 0;
+    } catch (IOException | RuntimeException _) {
+      // PDFBox may also throw unchecked exceptions on malformed input
+      return false;
     }
   }
 

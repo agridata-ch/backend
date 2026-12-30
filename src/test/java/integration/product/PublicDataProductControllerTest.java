@@ -38,6 +38,7 @@ import ch.agridata.product.persistence.DocumentScanStatusEnum;
 import ch.agridata.product.service.DataProductDocumentScanService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import integration.testutils.AuthTestUtils;
+import integration.testutils.PdfTestUtils;
 import integration.testutils.TestUserEnum;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
@@ -65,7 +66,7 @@ import org.openapitools.jackson.nullable.JsonNullableModule;
 class PublicDataProductControllerTest {
 
   private static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new JsonNullableModule());
-  private static final byte[] SAMPLE_PDF = "%PDF-1.4\npublic-documents-test\n".getBytes(StandardCharsets.UTF_8);
+  private static final byte[] SAMPLE_PDF = PdfTestUtils.createSinglePagePdf();
 
   @InjectMock
   PdfStorageApi pdfStorageApi;
@@ -385,7 +386,7 @@ class PublicDataProductControllerTest {
         .header("Content-Disposition", containsString("report.pdf"))
         .extract().asByteArray();
 
-    assertThat(new String(content, StandardCharsets.UTF_8)).isEqualTo(new String(SAMPLE_PDF, StandardCharsets.UTF_8));
+    assertThat(content).isEqualTo(SAMPLE_PDF);
   }
 
   @Test
