@@ -1,15 +1,29 @@
 module.exports = {
     branchPrefix: 'renovate/',
     repositories: ['agridata-ch/backend'],
-    extends: [':semanticCommitTypeAll(feat)', ":dependencyDashboard", ":dependencyDashboardApproval"],
+    extends: [':semanticCommitTypeAll(feat)', ":dependencyDashboard", ":dependencyDashboardApproval", "helpers:pinGitHubActionDigests"],
     separateMinorPatch: true,
     patch: {
         enabled: false
     },
     packageRules: [
         {
-            matchDatasources: ['maven', 'dockerfile', 'github-actions', 'maven-wrapper'],
+            matchDatasources: ['maven', 'dockerfile', 'github-tags', 'maven-wrapper'],
             minimumReleaseAge: '90 days',
+        },
+        {
+            // Actions are pinned by SHA, so patch releases only arrive through Renovate.
+            matchManagers: ['github-actions'],
+            patch: { enabled: true },
+        },
+    ],
+    customManagers: [
+        {
+            customType: 'regex',
+            managerFilePatterns: [String.raw`/^\.github/workflows/renovate_bot\.yml$/`],
+            matchStrings: [String.raw`renovate-version: (?<currentValue>[^@\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})`],
+            depNameTemplate: 'ghcr.io/renovatebot/renovate',
+            datasourceTemplate: 'docker',
         },
     ],
 };
