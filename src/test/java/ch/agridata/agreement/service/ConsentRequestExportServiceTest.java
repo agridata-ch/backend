@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.agridata.agreement.persistence.ConsentRequestEntity;
+import ch.agridata.agreement.persistence.ConsentRequestExportProjection;
 import ch.agridata.agreement.persistence.ConsentRequestRepository;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity.DataRequestStateEnum;
@@ -17,6 +19,7 @@ import ch.agridata.common.security.AgridataSecurityIdentity;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -30,13 +33,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Unit tests for {@link ConsentRequestExportService}.
  *
- * @CommentLastReviewed 2026-10-12
+ * @CommentLastReviewed 2026-12-22
  */
 @ExtendWith(MockitoExtension.class)
 class ConsentRequestExportServiceTest {
@@ -137,6 +141,37 @@ class ConsentRequestExportServiceTest {
 
     assertThat(new String(export.content(), StandardCharsets.UTF_8))
         .isEqualTo("\uFEFFuid;bur;requestDate;lastChangeDate;stateCode\r\n");
+  }
+
+  @Test
+  void givenValidUidAndBur_whenExporting_thenValuesAreQuotedAndUnchanged() {
+    assertThat(exportRow("CHE101000001", "A99910002")).isEqualTo("\"CHE101000001\";\"A99910002\";2026-06-05 14:30:00;;GRANTED\r\n");
+  }
+
+  @Test
+  void givenNoBur_whenExporting_thenBurCellIsEmpty() {
+    assertThat(exportRow("CHE101000001", null)).isEqualTo("\"CHE101000001\";;2026-06-05 14:30:00;;GRANTED\r\n");
+  }
+
+  @Test
+  void givenDelimitersQuotesAndLineBreaks_whenExporting_thenValuesStayInTheirCells() {
+    assertThat(exportRow("a;b\"c", "d\r\ne")).isEqualTo("\"a;b\"\"c\";\"d\r\ne\";2026-06-05 14:30:00;;GRANTED\r\n");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"=1+1", "+1", "-1", "@SUM(1)", "\t=1", "\r=1"})
+  void givenValueStartingWithFormulaCharacter_whenExporting_thenNeutralizedAsText(String value) {
+    assertThat(exportRow(value, value))
+        .isEqualTo("\"'" + value + "\";\"'" + value + "\";2026-06-05 14:30:00;;GRANTED\r\n");
+  }
+
+  private String exportRow(String uid, String bur) {
+    givenDataRequestVisibleToAdmin(DataRequestStateEnum.ACTIVE);
+    when(consentRequestRepository.findActiveExportProjectionsByDataRequestId(DATA_REQUEST_ID)).thenReturn(List.of(
+        new ConsentRequestExportProjection(uid, bur, LocalDateTime.of(2026, 6, 5, 14, 30), null, ConsentRequestEntity.StateEnum.GRANTED)));
+
+    var csv = new String(service.exportConsentRequestsOfDataRequestAsCsv(DATA_REQUEST_ID).content(), StandardCharsets.UTF_8);
+    return csv.substring(csv.indexOf("\r\n") + 2);
   }
 
   @ParameterizedTest

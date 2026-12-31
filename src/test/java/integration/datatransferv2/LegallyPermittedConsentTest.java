@@ -144,6 +144,18 @@ class LegallyPermittedConsentTest {
   }
 
   @Test
+  void givenConsentFreeProductWithInvalidUid_whenFetched_thenBadRequestAndNoConsentRequestCreated() {
+    var invalidUid = "=1+1;CHE102000002";
+
+    fetchUidBasedProduct(DataRequest.FX54.uuid(), invalidUid).then().statusCode(400);
+    legallyPermittedService.awaitAllProcessed();
+
+    assertThat(consentRequestApi.getGrantedUidBasedConsentRequestsOfDataRequestsAndProducersUids(
+        List.of(DataRequest.FX54.uuid()), List.of(invalidUid))).isEmpty();
+    wireMock.verifyThat(0, WireMock.anyRequestedFor(WireMock.urlPathMatching(".*/api-zo/.*")));
+  }
+
+  @Test
   void givenConsentFreeProductWithForeignDataRequestId_whenFetched_thenForbiddenAndNoConsentRequestCreated() {
     // UG75 is an active data request of the consumer but does not cover the consent-free product
     fetchProduct(DataRequest.UG75.uuid()).then().statusCode(403);
@@ -198,9 +210,13 @@ class LegallyPermittedConsentTest {
   }
 
   private Response fetchUidBasedProduct(UUID dataRequestId) {
+    return fetchUidBasedProduct(dataRequestId, UID_BASED_PRODUCER_UID.name());
+  }
+
+  private Response fetchUidBasedProduct(UUID dataRequestId, String uid) {
     return AuthTestUtils.requestAs(CONSUMER_BLV_1)
         .pathParam("productId", UID_BASED_CONSENT_FREE_PRODUCT.uuid())
-        .queryParam("uid", UID_BASED_PRODUCER_UID.name())
+        .queryParam("uid", uid)
         .queryParam("dataRequestId", dataRequestId.toString())
         .when().get(DataTransferController.PATH + "/product/{productId}/data");
   }

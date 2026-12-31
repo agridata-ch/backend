@@ -37,15 +37,15 @@ import org.jspecify.annotations.NonNull;
 /**
  * Exports the active consent requests of a data request as CSV. The format targets Excel in Swiss, German, French and Italian
  * locales: semicolon-separated, UTF-8 with BOM and locale-neutral {@code yyyy-MM-dd HH:mm:ss} timestamps in local Swiss time. UID
- * and BUR are written unescaped, as their formats consist of letters and digits only; any free-text column added later
- * needs quoting and protection against formula injection. The query result and the CSV are fully loaded into memory, so exports
+ * and BUR are quoted and protected against formula injection, as stored values are not guaranteed to match their expected formats; any
+ * free-text column added later needs the same treatment. The query result and the CSV are fully loaded into memory, so exports
  * above {@value #MAX_ROWS} rows are rejected and at most {@value #MAX_CONCURRENT_EXPORTS} exports run concurrently per instance;
  * further exports are rejected immediately to protect the heap. The permit is held until the CSV is rendered, after which only the
  * much smaller CSV bytes remain in memory. The row limit also keeps the CSV below the 10 MB response limit of the API gateway.
  * Only active and paused data requests can be exported. Drafts are not visible to admins and are therefore reported as not found
  * to them.
  *
- * @CommentLastReviewed 2026-10-16
+ * @CommentLastReviewed 2026-12-22
  */
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -57,6 +57,7 @@ public class ConsentRequestExportService {
   private static final String LINE_SEPARATOR = "\r\n";
   private static final String HEADER = String.join(DELIMITER, "uid", "bur", "requestDate", "lastChangeDate", "stateCode");
   private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+  private static final String FORMULA_START_CHARACTERS = "=+-@\t\r";
   private static final int MAX_CONCURRENT_EXPORTS = 2;
   private static final int RETRY_AFTER_SECONDS = 10;
   private static final int MAX_ROWS = 100_000;
@@ -150,12 +151,23 @@ public class ConsentRequestExportService {
 
   private String toCsvRow(ConsentRequestExportProjection consentRequest) {
     return String.join(DELIMITER,
-        consentRequest.dataProducerUid(),
-        Objects.toString(consentRequest.dataProducerBur(), ""),
+        toTextCell(consentRequest.dataProducerUid()),
+        toTextCell(consentRequest.dataProducerBur()),
         format(consentRequest.requestDate()),
         format(consentRequest.lastStateChangeDate()),
         consentRequest.stateCode().name()
     );
+  }
+
+  /**
+   * Quotes the value and prefixes it with an apostrophe if Excel would otherwise evaluate it as a formula.
+   */
+  private static String toTextCell(String value) {
+    if (value == null || value.isEmpty()) {
+      return "";
+    }
+    var text = FORMULA_START_CHARACTERS.indexOf(value.charAt(0)) >= 0 ? "'" + value : value;
+    return "\"" + text.replace("\"", "\"\"") + "\"";
   }
 
   private static String format(LocalDateTime dateTime) {

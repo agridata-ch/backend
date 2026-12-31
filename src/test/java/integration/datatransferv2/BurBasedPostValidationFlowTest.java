@@ -121,6 +121,20 @@ class BurBasedPostValidationFlowTest {
   }
 
   @Test
+  void givenInvalidBurParameter_whenProductRequested_thenBadRequest() {
+    AuthTestUtils.requestAs(CONSUMER_BLV_1)
+        .pathParam("productId", PRODUCT_BUR_BASED_POST_VALIDATION.uuid())
+        .queryParam("bur", "=1+1;A99910002")
+        .queryParam("recipientUid", "CHE123456789")
+        .when().get(DataTransferController.PATH + "/product/{productId}/data")
+        .then()
+        .statusCode(400);
+
+    wireMock.verifyThat(0, WireMock.anyRequestedFor(
+        WireMock.urlPathMatching(".*/tvd/.*shared-data.*")));
+  }
+
+  @Test
   void givenNoConsumerUidInTokenButInResponseHeader_whenProductRequested_thenProductReturned() {
     AuthTestUtils.requestAs(CONSUMER_BLV_WITHOUT_UID)
         .pathParam("productId", PRODUCT_BUR_BASED_POST_VALIDATION.uuid())
