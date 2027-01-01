@@ -38,6 +38,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -159,6 +161,50 @@ class DataProductDocumentServiceTest {
         // Scan polling is submitted asynchronously as the uploading user; the runnable itself needs an Arc container
         // and is deliberately not executed here.
         verify(backgroundTaskRunner).runAsyncAs(eq(USER_ID), any(Runnable.class));
+      }
+    }
+
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '|', value = {
+        "report.pdf, report.pdf",
+        "REPORT.PDF, REPORT.pdf",
+        "evil.exe, evil.exe.pdf",
+        "a/../b.html, a..b.html.pdf",
+        "x\\, x.pdf",
+        "C:\\temp\\evil.exe, C:tempevil.exe.pdf",
+        "say \"hi\".pdf, say hi.pdf",
+        "a\u0001b\u007Fc\u0085.pdf, abc.pdf",
+        "| evil.exe |, evil.exe.pdf",
+        "Bericht Nr. 5, Bericht Nr. 5.pdf",
+        "Bericht Nr.5, Bericht Nr.5.pdf",
+        "Tarif 1.1, Tarif 1.1.pdf",
+        "Rapport d'élevage.pdf, Rapport d'élevage.pdf",
+        "report, report.pdf",
+        ".pdf, document.pdf",
+        "/, document.pdf"
+    })
+    void givenClientFileName_whenAddDocument_thenPersistsNormalizedPdfName(String clientFileName, String expected) throws Exception {
+      assertThat(persistedFileNameFor(clientFileName)).isEqualTo(expected);
+    }
+
+    @Test
+    void givenTooLongFileName_whenAddDocument_thenTruncatesToColumnLengthAndKeepsExtension() throws Exception {
+      assertThat(persistedFileNameFor("a".repeat(2000) + ".pdf")).hasSize(1024).endsWith("a.pdf");
+    }
+
+    private String persistedFileNameFor(String clientFileName) throws Exception {
+      stubValidUpload();
+      when(fileUpload.fileName()).thenReturn(clientFileName);
+
+      try (MockedStatic<QuarkusTransaction> quarkusTransaction = mockStatic(QuarkusTransaction.class)) {
+        quarkusTransaction.when(QuarkusTransaction::requiringNew).thenReturn(transactionRunner);
+        stubTransactionRunnerToInvokeCallable();
+
+        service.addDataProductDocumentAsProvider(DATA_PRODUCT_ID, fileUpload);
+
+        var entityCaptor = ArgumentCaptor.forClass(DataProductDocumentEntity.class);
+        verify(dataProductDocumentRepository).persist(entityCaptor.capture());
+        return entityCaptor.getValue().getOriginalFilename();
       }
     }
 

@@ -9,6 +9,7 @@ import ch.agridata.product.dto.DataProductUpdateDto;
 import ch.agridata.product.service.DataProductDocumentScanService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import integration.testutils.AuthTestUtils;
+import integration.testutils.PdfTestUtils;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.Test;
 @TestProfile(DataProductDocumentUploadSizeLimitTest.SmallUploadLimitProfile.class)
 class DataProductDocumentUploadSizeLimitTest {
 
-  private static final long MAX_SIZE_BYTES = 64;
+  private static final long MAX_SIZE_BYTES = 1024;
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   @InjectMock
@@ -64,7 +65,7 @@ class DataProductDocumentUploadSizeLimitTest {
   @Test
   void givenDocumentWithinSizeLimit_whenUpload_thenCreated() {
     UUID productId = createDraft();
-    byte[] withinLimit = "%PDF-1.4\n".getBytes(StandardCharsets.UTF_8);
+    byte[] withinLimit = PdfTestUtils.createSinglePagePdf();
 
     AuthTestUtils.requestAs(PROVIDER_1)
         .contentType(MediaType.MULTIPART_FORM_DATA)
