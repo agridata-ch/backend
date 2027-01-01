@@ -6,17 +6,27 @@ import static ch.agridata.auditing.api.EntityTypeEnum.CONSENT_REQUEST;
 import static ch.agridata.auditing.persistence.AuditLogEntity.ActorTypeEnum.SYSTEM;
 import static ch.agridata.common.security.SystemActorEnum.CONSENT_REQUEST_CLEANUP_JOB;
 import static integration.testutils.TestDataIdentifiers.ConsentRequest.EN31_CHE101000001;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910002;
+import static integration.testutils.TestDataIdentifiers.ConsentRequest.EN31_CHE101000001_A99910003;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
 
 import ch.agridata.agreement.job.ConsentRequestCleanupJob;
+import ch.agridata.agreement.service.AuditingService;
 import ch.agridata.auditing.persistence.AuditLogEntity;
 import integration.auditing.utils.AuditLogTestUtils;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -26,9 +36,18 @@ class ConsentRequestCleanupJobTest {
   private final ConsentRequestCleanupJob consentRequestCleanupJob;
   private final EntityManager em;
   private final AuditLogTestUtils auditLogTestUtils;
+  private final Flyway flyway;
+
+  @InjectSpy
+  AuditingService auditingService;
+
+  @BeforeEach
+  void setUp() {
+    flyway.migrate();
+  }
 
   @Test
-  void whenCleanupRuns_thenArchivesMatchingRowsAndWritesAuditLogs() {
+  void whenCleanupRuns_thenTerminatesMatchingRowsAndWritesAuditLogs() {
     var dateTimeBeforeTermination = LocalDateTime.now();
 
     consentRequestCleanupJob.run();
@@ -83,6 +102,42 @@ class ConsentRequestCleanupJobTest {
           assertThat(log.getEntityId()).isEqualTo(EN31_CHE101000001.uuid());
           assertThat(log.getActionCode()).isEqualTo(CONSENT_REQUEST_DECLINED.name());
         });
+  }
+
+  @Test
+  void givenOneConsentRequestFails_whenCleanupRuns_thenOtherProducersAreTerminatedAndRunFailsAndNextRunCatchesUp() {
+    var failingId = EN31_CHE101000001_A99910002.uuid();
+    // terminated together with the failing consent request, as both belong to CHE101000001 on EN31
+    var sameProducerId = EN31_CHE101000001_A99910003.uuid();
+    doThrow(new IllegalStateException("simulated failure"))
+        .when(auditingService).logConsentRequestTermination(failingId);
+
+    assertThatThrownBy(consentRequestCleanupJob::run)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("failed to terminate 2 of 5 consent requests, 3 terminated");
+
+    assertThat(terminatedIds())
+        .hasSize(3)
+        .doesNotContain(failingId, sameProducerId);
+
+    doCallRealMethod().when(auditingService).logConsentRequestTermination(failingId);
+
+    consentRequestCleanupJob.run();
+
+    assertThat(terminatedIds())
+        .hasSize(5)
+        .contains(failingId, sameProducerId);
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<UUID> terminatedIds() {
+    return QuarkusTransaction.requiringNew().call(() -> em.createNativeQuery("""
+            SELECT id
+            FROM consent_request
+            WHERE data_producer_bur IN ('A99910002', 'A99910003')
+              AND uid_bur_relation_until IS NOT NULL
+            """, UUID.class)
+        .getResultList());
   }
 
   private void assertTerminationAuditEntry(AuditLogEntity log) {
