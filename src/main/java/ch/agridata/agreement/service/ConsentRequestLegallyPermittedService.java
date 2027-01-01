@@ -1,6 +1,7 @@
 package ch.agridata.agreement.service;
 
 import ch.agridata.agis.api.AgisApi;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.common.security.BackgroundTaskRunner;
 import ch.agridata.common.security.SystemActorEnum;
 import ch.agridata.user.api.UserApi;
@@ -104,13 +105,13 @@ public class ConsentRequestLegallyPermittedService {
     createOrLogFailure(
         dataRequestId, "bur=" + bur, () -> {
           var uid = agisApi.fetchFarmForBur(bur)
-              .orElseThrow(() -> new IllegalStateException("No farm found in AGIS for bur " + bur))
+              .orElseThrow(() -> new TechnicalException("No farm found in AGIS for bur " + bur))
               .getUid();
           var relationSince = userApi.getAuthorizedBurs(uid).stream()
               .filter(authorizedBur -> bur.equals(authorizedBur.bur()))
               .map(BurDto::relationSince)
               .findFirst()
-              .orElseThrow(() -> new IllegalStateException("Bur " + bur + " is not among the authorized burs of uid " + uid));
+              .orElseThrow(() -> new TechnicalException("Bur " + bur + " is not among the authorized burs of uid " + uid));
           consentRequestOpeningService.createLegallyPermittedConsentRequestIfMissing(dataRequestId, uid, bur, relationSince);
         }
     );
@@ -150,9 +151,9 @@ public class ConsentRequestLegallyPermittedService {
       }).get(10, TimeUnit.SECONDS);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(e);
+      throw new TechnicalException("Interrupted while waiting for the queued tasks", e);
     } catch (ExecutionException | TimeoutException e) {
-      throw new IllegalStateException(e);
+      throw new TechnicalException("Queued tasks were not processed in time", e);
     }
   }
 

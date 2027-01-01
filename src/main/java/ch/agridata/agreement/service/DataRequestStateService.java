@@ -21,6 +21,7 @@ import ch.agridata.agreement.mapper.DataRequestMapper;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.persistence.SignatureTypeEnum;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.utils.ValidationSchemaGenerator;
 import jakarta.annotation.security.RolesAllowed;
@@ -178,7 +179,7 @@ public class DataRequestStateService {
   private void verifyStatusTransition(DataRequestEntity.DataRequestStateEnum from, DataRequestEntity.DataRequestStateEnum to, Actor actor) {
     boolean allowed = ALLOWED_TRANSITIONS.stream().anyMatch(t -> t.from() == from && t.to() == to && t.allowedActors().contains(actor));
     if (!allowed) {
-      throw new IllegalStateException("Unable to transition data request from state: " + from + " to: " + to + " as " + actor);
+      throw new InvalidStateException("Unable to transition data request from state: " + from + " to: " + to + " as " + actor);
     }
   }
 

@@ -3,7 +3,7 @@ package ch.agridata.common.dto;
 /**
  * Lists generic exception categories across the system. It standardizes error reporting for internal and client-facing responses.
  *
- * @CommentLastReviewed 2026-05-08
+ * @CommentLastReviewed 2026-12-30
  */
 public enum ExceptionEnum {
   GENERIC,
@@ -16,6 +16,7 @@ public enum ExceptionEnum {
   OTP_EXPIRED,
   OTP_RESEND_COOLDOWN,
   DATA_PROVIDER_ERROR,
+  DRAFT_LIMIT_EXCEEDED,
   EXPORT_LIMIT_EXCEEDED,
   EXPORT_CAPACITY_EXHAUSTED,
   LOGO_PROCESSING_CAPACITY_EXHAUSTED,

@@ -6,6 +6,7 @@ import ch.agridata.agreement.persistence.ContractRevisionRepository;
 import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.burregister.api.BurRegisterServiceApi;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
 import ch.agridata.product.dto.DataSourceSystemDto;
@@ -34,7 +35,7 @@ public class ContractRevisionInitializationService {
   @Transactional
   public ContractRevisionEntity createAndAssignInitialRevision(DataRequestEntity dataRequest) {
     if (dataRequest.getCurrentContractRevisionId() != null) {
-      throw new IllegalStateException("Data request already has a contract revision");
+      throw new TechnicalException("Data request already has a contract revision");
     }
 
     List<UUID> productIds = dataRequest.getDataProducts()

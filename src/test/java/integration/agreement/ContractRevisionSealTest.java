@@ -76,8 +76,8 @@ class ContractRevisionSealTest {
     AuthTestUtils.requestAs(ADMIN)
         .pathParam("id", revisionId)
         .when().post(SEALS_PATH)
-        .then().statusCode(400)
-        .body("debugMessage", equalTo(String.format("seal process is already running for contractRevisionId=%s", revisionId)));
+        .then().statusCode(409)
+        .body("debugMessage", equalTo(String.format("Seal process is already running for contractRevisionId=%s", revisionId)));
   }
 
   @Test

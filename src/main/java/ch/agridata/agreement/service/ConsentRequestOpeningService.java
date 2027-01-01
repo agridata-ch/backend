@@ -15,6 +15,8 @@ import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.service.ConsentRequestStateService.Actor;
+import ch.agridata.common.exceptions.InvalidStateException;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
@@ -23,6 +25,8 @@ import ch.agridata.user.dto.BurDto;
 import ch.agridata.user.dto.UidDto;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.ValidationException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -242,7 +246,7 @@ public class ConsentRequestOpeningService {
       return List.of();
     }
     if (!DataProductDto.isAnyBurBased(products)) {
-      throw new IllegalArgumentException("The data request has no BUR-based data products, so no burs may be provided.");
+      throw new ValidationException("The data request has no BUR-based data products, so no burs may be provided.");
     }
 
     var agisBurByBur = userApi.getAuthorizedBurs(uid).stream()
@@ -251,7 +255,7 @@ public class ConsentRequestOpeningService {
         .filter(bur -> !agisBurByBur.containsKey(bur))
         .toList();
     if (!unknownBurs.isEmpty()) {
-      throw new IllegalArgumentException("The following burs do not belong to uid " + uid + " according to AGIS: " + unknownBurs);
+      throw new ValidationException("The following burs do not belong to uid " + uid + " according to AGIS: " + unknownBurs);
     }
     return burs.stream().map(agisBurByBur::get).toList();
   }
@@ -266,7 +270,7 @@ public class ConsentRequestOpeningService {
         .toList();
     var products = dataProductApi.getActiveProductsByIds(dataProductIds);
     if (products.isEmpty()) {
-      throw new IllegalStateException("DataRequest with id=" + dataRequest.getId() + " has no active data products.");
+      throw new TechnicalException("DataRequest with id=" + dataRequest.getId() + " has no active data products.");
     }
     return products;
   }
@@ -287,7 +291,7 @@ public class ConsentRequestOpeningService {
 
   private void assertAllowedState(DataRequestEntity dataRequest) {
     if (!dataRequest.getStateCode().allowsConsentRequestChanges()) {
-      throw new IllegalStateException(
+      throw new InvalidStateException(
           "Data request " + dataRequest.getId() + " must be ACTIVE, PAUSED or TERMINATION_PENDING to open a consent request.");
     }
   }
@@ -298,7 +302,7 @@ public class ConsentRequestOpeningService {
         .toList();
 
     if (!unauthorizedUids.isEmpty()) {
-      throw new IllegalArgumentException(
+      throw new ForbiddenException(
           "Current user is not authorized to open consent requests for data producer uids: " + unauthorizedUids
       );
     }

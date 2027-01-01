@@ -18,6 +18,8 @@ import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.utils.DataRequestTestUtils;
 import ch.agridata.burregister.api.BurRegisterServiceApi;
 import ch.agridata.burregister.dto.BurRegisterOrganisationDto;
+import ch.agridata.common.exceptions.DraftLimitExceededException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.product.api.DataProductApi;
 import jakarta.validation.ValidationException;
@@ -303,7 +305,7 @@ class DataRequestMutationServiceTest {
   }
 
   @Test
-  void given10DraftsExist_whenCreateDataRequestDraft_thenThrowValidationException() {
+  void given10DraftsExist_whenCreateDataRequestDraft_thenThrowDraftLimitExceededException() {
     DataRequestUpdateDto dto = DataRequestTestUtils.updateDtoBuilder().build();
     BurRegisterOrganisationDto uidSearchResult = DataRequestTestUtils.buildUidSearchResult();
 
@@ -314,7 +316,7 @@ class DataRequestMutationServiceTest {
     )).thenReturn(10L);
 
     assertThatThrownBy(() -> dataRequestMutationService.createDataRequestDraft(dto))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(DraftLimitExceededException.class)
         .hasMessage("Cannot create new data request: maximum number of 10 draft requests reached");
   }
 
@@ -345,7 +347,7 @@ class DataRequestMutationServiceTest {
   }
 
   @Test
-  void givenActiveDataRequestAndUid_whenDeleteDataRequest_thenThrowValidationException() {
+  void givenActiveDataRequestAndUid_whenDeleteDataRequest_thenThrowInvalidStateException() {
     UUID dataRequestId = UUID.randomUUID();
 
     when(agridataSecurityIdentity.getUidOrElseThrow()).thenReturn(UID1);
@@ -353,7 +355,7 @@ class DataRequestMutationServiceTest {
     when(dataRequestRepository.existsByIdAndConsumerUid(dataRequestId, UID1)).thenReturn(true);
 
     assertThatThrownBy(() -> dataRequestMutationService.deleteDataRequest(dataRequestId))
-        .isInstanceOf(ValidationException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining("DRAFT");
     verify(dataRequestRepository).archiveDraftByIdAndConsumerUid(dataRequestId, UID1);
     verify(dataRequestRepository).existsByIdAndConsumerUid(dataRequestId, UID1);

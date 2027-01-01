@@ -104,7 +104,7 @@ class ConsentRequestLifecycleTest {
     assertThat(summaryState(Uid.CHE102000002)).isEqualTo(ConsentRequestAggregationStateEnum.DECLINED);
 
     // PHASE 3 — forbidden: the UID row cannot be edited directly while active BUR rows exist.
-    updateStatus(uidRowId(Uid.CHE102000001), GRANTED, 400);
+    updateStatus(uidRowId(Uid.CHE102000001), GRANTED, 409);
     assertThat(uidRollupState(Uid.CHE102000001)).isEqualTo(GRANTED);
 
     // PHASE 4 — AGIS reports a deleted farm and an ownership change, so the cleanup job terminates two BUR relations.

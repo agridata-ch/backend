@@ -1,13 +1,13 @@
 package ch.agridata.agreement.service;
 
 import ch.agridata.agreement.dto.ConsentRequestCleanupResultDto;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.persistence.AdvisoryLockExecutor;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.BackgroundTaskRunner;
 import ch.agridata.common.security.SystemActorEnum;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
+import jakarta.validation.ValidationException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -54,7 +54,7 @@ public class ConsentRequestCleanupRunner {
    * as the administrator, before the technical user takes over.
    *
    * @return the cleanup result
-   * @throws WebApplicationException with {@code 409 Conflict} if the cleanup is already running
+   * @throws InvalidStateException if the cleanup is already running
    */
   public ConsentRequestCleanupResultDto triggerCleanupJobManually(LocalDate fromInclusive, LocalDate toInclusive) {
     var triggeredBy = identity.getUserId();
@@ -64,7 +64,7 @@ public class ConsentRequestCleanupRunner {
             SystemActorEnum.CONSENT_REQUEST_CLEANUP_JOB.getUserId(),
             () -> runCleanupIfNotRunning(fromInclusive, toInclusive)
         )
-        .orElseThrow(() -> new WebApplicationException("A consent request cleanup is already running.", Response.Status.CONFLICT));
+        .orElseThrow(() -> new InvalidStateException("A consent request cleanup is already running."));
 
     log.info(
         "consent request cleanup triggered by user {} terminated {} consent requests for {} - {} in {} ms.",
@@ -85,8 +85,7 @@ public class ConsentRequestCleanupRunner {
    * @param toInclusive   last day of the window to evaluate (inclusive), or {@code null} to
    *                      default to yesterday
    * @return the cleanup result, or {@link Optional#empty()} if the cleanup was already running
-   * @throws WebApplicationException with {@code 400 Bad Request} if {@code fromInclusive} is after
-   *                                 {@code toInclusive}
+   * @throws ValidationException if {@code fromInclusive} is after {@code toInclusive}
    */
   public Optional<ConsentRequestCleanupResultDto> runCleanupIfNotRunning(LocalDate fromInclusive, LocalDate toInclusive) {
     LocalDate today = LocalDate.now(clock);
@@ -94,9 +93,8 @@ public class ConsentRequestCleanupRunner {
     LocalDate effectiveTo = toInclusive != null ? toInclusive : today.minusDays(1);
 
     if (effectiveFrom.isAfter(effectiveTo)) {
-      throw new WebApplicationException(
-          "fromInclusive (%s) must not be after toInclusive (%s).".formatted(effectiveFrom, effectiveTo),
-          Response.Status.BAD_REQUEST
+      throw new ValidationException(
+          "fromInclusive (%s) must not be after toInclusive (%s).".formatted(effectiveFrom, effectiveTo)
       );
     }
 

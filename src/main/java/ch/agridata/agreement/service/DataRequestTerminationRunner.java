@@ -1,13 +1,12 @@
 package ch.agridata.agreement.service;
 
 import ch.agridata.agreement.dto.DataRequestTerminationResultDto;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.persistence.AdvisoryLockExecutor;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.BackgroundTaskRunner;
 import ch.agridata.common.security.SystemActorEnum;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,14 +44,14 @@ public class DataRequestTerminationRunner {
    * logged as the administrator, before the technical user takes over.
    *
    * @return the termination result
-   * @throws WebApplicationException with {@code 409 Conflict} if the termination is already running
+   * @throws InvalidStateException if the termination is already running
    */
   public DataRequestTerminationResultDto triggerTerminationManually() {
     var triggeredBy = identity.getUserId();
     log.info("data request termination manually triggered by user {}.", triggeredBy);
 
     var result = backgroundTaskRunner.runAs(SystemActorEnum.DATA_REQUEST_TERMINATION_JOB.getUserId(), this::runTerminationIfNotRunning)
-        .orElseThrow(() -> new WebApplicationException("A data request termination is already running.", Response.Status.CONFLICT));
+        .orElseThrow(() -> new InvalidStateException("A data request termination is already running."));
 
     log.info(
         "data request termination triggered by user {} terminated {} data requests ({} failed) in {} ms.",

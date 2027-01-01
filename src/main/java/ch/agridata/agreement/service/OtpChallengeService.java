@@ -8,6 +8,7 @@ import ch.agridata.common.exceptions.OtpExpiredException;
 import ch.agridata.common.exceptions.OtpInvalidException;
 import ch.agridata.common.exceptions.OtpLockedException;
 import ch.agridata.common.exceptions.OtpResendCooldownException;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.nio.charset.StandardCharsets;
@@ -168,7 +169,7 @@ public class OtpChallengeService {
       byte[] encodedHash = digest.digest(otpCode.getBytes(StandardCharsets.UTF_8));
       return HexFormat.of().formatHex(encodedHash);
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("Error hashing OTP code", e);
+      throw new TechnicalException("Error hashing OTP code", e);
     }
   }
 }

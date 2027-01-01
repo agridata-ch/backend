@@ -11,6 +11,8 @@ import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.burregister.api.BurRegisterServiceApi;
+import ch.agridata.common.exceptions.DraftLimitExceededException;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
@@ -37,6 +39,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class DataRequestMutationService {
 
+  private static final int MAX_DRAFTS_PER_CONSUMER = 10;
+
   private final DataRequestRepository dataRequestRepository;
   private final DataRequestMapper dataRequestMapper;
   private final AgridataSecurityIdentity agridataSecurityIdentity;
@@ -52,8 +56,8 @@ public class DataRequestMutationService {
         agridataSecurityIdentity.getUidOrElseThrow(),
         DataRequestEntity.DataRequestStateEnum.DRAFT
     );
-    if (countDrafts >= 10) {
-      throw new ValidationException("Cannot create new data request: maximum number of 10 draft requests reached");
+    if (countDrafts >= MAX_DRAFTS_PER_CONSUMER) {
+      throw new DraftLimitExceededException(MAX_DRAFTS_PER_CONSUMER);
     }
 
     var burCompany = burRegisterServiceApi.getByUidOfCurrentUser();
@@ -74,8 +78,7 @@ public class DataRequestMutationService {
     var entity = dataRequestRepository.findByIdAndDataConsumerUid(requestId, agridataSecurityIdentity.getUidOrElseThrow())
         .orElseThrow(() -> new NotFoundException(requestId.toString()));
     if (!DataRequestEntity.DataRequestStateEnum.DRAFT.equals(entity.getStateCode())) {
-      throw new IllegalStateException(
-          "Data request with id " + entity.getId() + " is not in status draft");
+      throw new InvalidStateException("Data request with id " + entity.getId() + " is not in status draft");
     }
     return updateEntityWithDto(dataRequestDto, entity);
   }
@@ -95,7 +98,7 @@ public class DataRequestMutationService {
       throw new NotFoundException(requestId.toString());
     }
 
-    throw new ValidationException("Data request is not in state DRAFT");
+    throw new InvalidStateException("Data request is not in state DRAFT");
   }
 
   @Transactional

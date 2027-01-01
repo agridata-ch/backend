@@ -3,8 +3,10 @@ package ch.agridata.datatransferv2.service.task;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import com.google.common.collect.Range;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.ValidationException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +38,9 @@ public class ResolveRequestedDateTask implements UnaryOperator<AgridataContext> 
         .max(Comparator.naturalOrder())
         .orElseGet(LocalDate::now);
 
+    if (lower.isAfter(upper)) {
+      throw new ValidationException("Invalid date range: " + lower + " is after " + upper);
+    }
     var requestedDateRange = Range.closed(lower, upper);
     context.setRequestedDateRange(requestedDateRange);
 
@@ -45,11 +50,18 @@ public class ResolveRequestedDateTask implements UnaryOperator<AgridataContext> 
   }
 
   private static Optional<LocalDate> date(final Map<String, String> params, final String key) {
-    return Optional.ofNullable(params.get(key)).map(LocalDate::parse);
+    return parse(params, key, DateTimeFormatter.ISO_LOCAL_DATE);
   }
 
   private static Optional<LocalDate> dateTime(final Map<String, String> params, final String key) {
-    return Optional.ofNullable(params.get(key))
-        .map(value -> LocalDate.from(DateTimeFormatter.ISO_LOCAL_DATE_TIME.parse(value)));
+    return parse(params, key, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+  }
+
+  private static Optional<LocalDate> parse(final Map<String, String> params, final String key, final DateTimeFormatter formatter) {
+    try {
+      return Optional.ofNullable(params.get(key)).map(value -> LocalDate.from(formatter.parse(value)));
+    } catch (DateTimeParseException e) {
+      throw new ValidationException("Invalid value for parameter '" + key + "': " + params.get(key), e);
+    }
   }
 }

@@ -8,6 +8,7 @@ import ch.agridata.agreement.api.DataRequestApi;
 import ch.agridata.common.exceptions.ConsentNotGrantedException;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import ch.agridata.datatransferv2.service.FlowEnum;
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -81,14 +82,14 @@ class EnsureValidDataRequestTaskTest {
   }
 
   @Test
-  void givenMalformedSuppliedDataRequestId_whenApply_thenIllegalArgumentExceptionIsThrown() {
+  void givenMalformedSuppliedDataRequestId_whenApply_thenValidationExceptionIsThrown() {
     var context = createContext(Map.of("dataRequestId", "not-a-uuid"));
 
     when(dataRequestApi.getActiveDataRequestIdsForConsumerAndProduct(CONSUMER_UID, PRODUCT_ID))
         .thenReturn(List.of(DATA_REQUEST_ID_1));
 
     assertThatThrownBy(() -> task.apply(context))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(ValidationException.class);
   }
 
   private AgridataContext createContext() {

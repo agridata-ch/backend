@@ -4,11 +4,12 @@ import static ch.agridata.common.dto.SupportedLanguage.DE;
 import static ch.agridata.common.dto.SupportedLanguage.FR;
 import static ch.agridata.common.dto.SupportedLanguage.IT;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import ch.agridata.common.dto.ResourceQueryDto;
 import ch.agridata.common.dto.SupportedLanguage;
 import io.quarkus.test.junit.QuarkusTest;
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.Builder;
@@ -226,7 +227,7 @@ class MultilingualSearchRepositoryTest {
         .language(DE.code())
         .build();
 
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(ValidationException.class)
         .isThrownBy(() -> repository.search(query, null));
   }
 

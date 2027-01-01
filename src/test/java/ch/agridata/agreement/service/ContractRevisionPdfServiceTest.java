@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ch.agridata.agreement.dto.ContractRevisionPdfDto;
 import ch.agridata.agreement.mapper.ContractRevisionPdfMapper;
 import ch.agridata.agreement.persistence.ContractRevisionEntity;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
@@ -133,7 +134,7 @@ class ContractRevisionPdfServiceTest {
 
     doThrow(new RuntimeException("XSLT Error")).when(transformer).transform(any(), any());
 
-    IllegalStateException ex = assertThrows(IllegalStateException.class,
+    TechnicalException ex = assertThrows(TechnicalException.class,
         () -> contractRevisionPdfService.generateAndUploadPdf(entity));
     assertThat(ex.getMessage()).contains("PDF generation failed");
   }

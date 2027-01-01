@@ -1,5 +1,6 @@
 package ch.agridata.common.persistence;
 
+import jakarta.validation.ValidationException;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -30,7 +31,7 @@ public record FilterField(String path, Function<String, Object> valueParser) {
     try {
       return valueParser.apply(value);
     } catch (RuntimeException e) {
-      throw new IllegalArgumentException("Invalid filter value", e);
+      throw new ValidationException("Invalid filter value", e);
     }
   }
 }

@@ -10,6 +10,7 @@ import ch.agridata.common.dto.PageResponseDto;
 import ch.agridata.common.dto.ResourceQueryDto;
 import ch.agridata.common.exceptions.AgbVersionAlreadyExistsException;
 import ch.agridata.common.exceptions.AgbVersionNotNewerException;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.user.dto.AgbRevisionCreateDto;
 import ch.agridata.user.dto.AgbRevisionDto;
 import ch.agridata.user.dto.AgbRevisionSummaryDto;
@@ -19,6 +20,7 @@ import ch.agridata.user.persistence.AgbRevisionRepository;
 import ch.agridata.user.persistence.UserRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -47,7 +49,7 @@ public class AgbRevisionService {
 
   public AgbRevisionDto getCurrentRevision() {
     return agbRevisionMapper.toDto(agbRevisionRepository.findValidRevisionAt(LocalDateTime.now(clock))
-        .orElseThrow(() -> new IllegalStateException("No AGB revision is currently valid"))
+        .orElseThrow(() -> new TechnicalException("No AGB revision is currently valid"))
     );
   }
 
@@ -138,7 +140,7 @@ public class AgbRevisionService {
       return null;
     }
     if (requested.toLocalDate().isBefore(now.toLocalDate())) {
-      throw new IllegalArgumentException("enforceConsentFrom must not be before today");
+      throw new ValidationException("enforceConsentFrom must not be before today");
     }
     return requested.isBefore(now) ? now : requested;
   }

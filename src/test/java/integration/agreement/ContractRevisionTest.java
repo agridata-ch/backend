@@ -248,19 +248,19 @@ class ContractRevisionTest {
   }
 
   @Test
-  void givenWrongSlotOrder_whenApplySignatureByConsumer_thenReturnBadRequest() {
+  void givenWrongSlotOrder_whenApplySignatureByConsumer_thenReturnConflict() {
     DataRequestDto dataRequest = createReadyForSigningByConsumerDataRequestFor(CONSUMER_BLV_1);
     signContractRevision(dataRequest.currentContractRevisionId(), CONSUMER_BLV_1, SignatureSlotCodeEnum.DATA_CONSUMER_02)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
-  void givenWrongSlotOrder_whenApplySignatureByProvider_thenReturnBadRequest() {
+  void givenWrongSlotOrder_whenApplySignatureByProvider_thenReturnConflict() {
     DataRequestDto dataRequest = createReadyForSigningByProviderDataRequest(CONSUMER_BLV_1, CONSUMER_BLV_2);
     signContractRevision(dataRequest.currentContractRevisionId(), PROVIDER_1, SignatureSlotCodeEnum.DATA_PROVIDER_02)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
@@ -293,7 +293,7 @@ class ContractRevisionTest {
   }
 
   @Test
-  void givenSignedByConsumer_whenSignBySameUser_thenReturn400() {
+  void givenSignedByConsumer_whenSignBySameUser_thenReturn409() {
     DataRequestDto dataRequest = DataRequestTestFactory.createReadyForSigningByConsumerDataRequestFor(CONSUMER_BLV_1);
     UUID revisionId1 = dataRequest.currentContractRevisionId();
 
@@ -302,7 +302,7 @@ class ContractRevisionTest {
 
     signContractRevision(revisionId2, CONSUMER_BLV_1, SignatureSlotCodeEnum.DATA_CONSUMER_02)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
@@ -352,7 +352,7 @@ class ContractRevisionTest {
   }
 
   @Test
-  void givenSignedByProvider_whenSignBySameUser_thenReturn400() {
+  void givenSignedByProvider_whenSignBySameUser_thenReturn409() {
     DataRequestDto dataRequest =
         DataRequestTestFactory.createReadyForSigningByProviderDataRequest(CONSUMER_BLV_1, CONSUMER_BLV_2);
     UUID revisionId1 = dataRequest.currentContractRevisionId();
@@ -362,7 +362,7 @@ class ContractRevisionTest {
 
     signContractRevision(revisionId2, PROVIDER_1, SignatureSlotCodeEnum.DATA_PROVIDER_02)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test

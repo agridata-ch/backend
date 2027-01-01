@@ -28,6 +28,7 @@ import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.service.ConsentRequestStateService.Actor;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.product.api.DataProductApi;
 import ch.agridata.product.dto.DataProductDto;
@@ -35,6 +36,8 @@ import ch.agridata.product.dto.FlowCodeEnum;
 import ch.agridata.user.api.UserApi;
 import ch.agridata.user.dto.BurDto;
 import ch.agridata.user.dto.UidDto;
+import jakarta.validation.ValidationException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
@@ -167,7 +170,7 @@ class ConsentRequestOpeningServiceTest {
   }
 
   @Test
-  void givenInactiveDataRequest_whenOpenConsentRequests_thenThrowIllegalStateException() {
+  void givenInactiveDataRequest_whenOpenConsentRequests_thenThrowInvalidStateException() {
     // Given
     UUID dataRequestId = UUID.randomUUID();
     DataRequestEntity inactiveDataRequest = DataRequestEntity.builder()
@@ -180,7 +183,7 @@ class ConsentRequestOpeningServiceTest {
 
     // When & Then
     assertThatThrownBy(() -> service.openConsentRequestsAsCurrentProducer(dataRequestId, List.of("test")))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageContaining(dataRequestId.toString());
   }
 
@@ -198,7 +201,7 @@ class ConsentRequestOpeningServiceTest {
   }
 
   @Test
-  void givenNoAccessToUid_whenOpenConsentRequests_thenThrowIllegalArgumentExceptionBeforeAnyLookup() {
+  void givenNoAccessToUid_whenOpenConsentRequests_thenThrowForbiddenExceptionBeforeAnyLookup() {
     // Given
     UUID dataRequestId = UUID.randomUUID();
 
@@ -206,7 +209,7 @@ class ConsentRequestOpeningServiceTest {
 
     // When & Then
     assertThatThrownBy(() -> service.openConsentRequestsAsCurrentProducer(dataRequestId, List.of(UID1, "testuid")))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ForbiddenException.class)
         .hasMessageContaining("testuid");
 
     verify(dataRequestRepository, never()).findByIdOptional(any());
@@ -487,7 +490,7 @@ class ConsentRequestOpeningServiceTest {
     // When & Then
     // BUR consent requests only make sense if at least one data product is delivered per farm
     assertThatThrownBy(() -> service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of(BUR1)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(ValidationException.class);
     verify(userApi, never()).getAuthorizedBurs(anyString());
     verify(consentRequestRepository, never()).persist(any(ConsentRequestEntity.class));
   }
@@ -504,7 +507,7 @@ class ConsentRequestOpeningServiceTest {
     // When & Then
     // A consumer may only ask for farms that belong to the data producer according to AGIS
     assertThatThrownBy(() -> service.openConsentRequestsAsCurrentConsumer(dataRequest.getId(), UID1, List.of(BUR1, BUR2)))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(ValidationException.class)
         .hasMessageContaining(BUR2)
         .hasMessageNotContaining(BUR1);
     verify(consentRequestRepository, never()).persist(any(ConsentRequestEntity.class));

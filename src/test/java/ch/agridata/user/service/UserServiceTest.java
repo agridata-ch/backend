@@ -12,14 +12,13 @@ import static org.mockito.Mockito.when;
 
 import ch.agridata.auditing.api.AuditingApi;
 import ch.agridata.common.dto.SupportedLanguage;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.user.dto.AgbRevisionDto;
 import ch.agridata.user.mapper.UserMapper;
 import ch.agridata.user.persistence.UserEntity;
 import ch.agridata.user.persistence.UserRepository;
 import io.quarkus.oidc.UserInfo;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -176,9 +175,7 @@ class UserServiceTest {
     when(agbRevisionService.getCurrentRevision()).thenReturn(revision);
 
     assertThatThrownBy(() -> service.acceptCurrentAgb(mismatchedId))
-        .isInstanceOf(WebApplicationException.class)
-        .satisfies(ex -> assertThat(((WebApplicationException) ex).getResponse().getStatus())
-            .isEqualTo(Response.Status.CONFLICT.getStatusCode()));
+        .isInstanceOf(InvalidStateException.class);
 
     verifyNoInteractions(userRepository, auditingApi);
   }

@@ -17,6 +17,7 @@ import ch.agridata.aws.api.EmailApi;
 import ch.agridata.common.dto.SupportedLanguage;
 import ch.agridata.common.dto.TranslationDto;
 import ch.agridata.common.exceptions.ExternalWebServiceException;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.notification.dto.ResolvedNotificationTextsDto;
 import ch.agridata.notification.persistence.NotificationDispatchEntity;
 import ch.agridata.notification.persistence.NotificationDispatchRepository;
@@ -326,17 +327,17 @@ class NotificationSubmitEmailServiceTest {
   // ── loadEmailTemplate error handling ──────────────────────────────────────
 
   @Test
-  void whenTemplateResourceNotFound_thenLoadEmailTemplateThrowsIllegalStateException() {
+  void whenTemplateResourceNotFound_thenLoadEmailTemplateThrowsTechnicalException() {
     var svc = spy(new NotificationSubmitEmailService(emailApi, dispatchRepository));
     doReturn(null).when(svc).openTemplateResource();
 
     assertThatThrownBy(svc::loadEmailTemplate)
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(TechnicalException.class)
         .hasMessageContaining("Email template not found on classpath");
   }
 
   @Test
-  void whenTemplateInputStreamThrowsIOException_thenLoadEmailTemplateThrowsIllegalStateException() throws IOException {
+  void whenTemplateInputStreamThrowsIOException_thenLoadEmailTemplateThrowsTechnicalException() throws IOException {
     var brokenStream = mock(InputStream.class);
     doThrow(new IOException("disk error")).when(brokenStream).readAllBytes();
 
@@ -344,7 +345,7 @@ class NotificationSubmitEmailServiceTest {
     doReturn(brokenStream).when(svc).openTemplateResource();
 
     assertThatThrownBy(svc::loadEmailTemplate)
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(TechnicalException.class)
         .hasMessageContaining("Failed to load email template")
         .hasCauseInstanceOf(IOException.class);
   }

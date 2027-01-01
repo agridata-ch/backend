@@ -1,5 +1,7 @@
 agridata:
   base-url: http://localhost:4200
+  exception-handling:
+    return-debug: true
   aws:
     email-sender-address: support@local.agridata.ch
   user:

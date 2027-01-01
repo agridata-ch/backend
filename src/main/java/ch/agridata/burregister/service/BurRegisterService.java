@@ -12,8 +12,8 @@ import jakarta.inject.Inject;
 import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.ProcessingException;
-import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
@@ -21,7 +21,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
  * Implements the BurRegisterServiceApi. It validates the UID, calls the BurWeb method {@code GetLocalUnitByUid} and maps the returned
  * local unit to an organisation via {@link BurRegisterMapper}.
  *
- * @CommentLastReviewed 2026-10-12
+ * @CommentLastReviewed 2026-12-28
  */
 @ApplicationScoped
 public class BurRegisterService implements BurRegisterServiceApi {
@@ -62,13 +62,8 @@ public class BurRegisterService implements BurRegisterServiceApi {
       throw new ValidationException("Invalid UID format. Expected format is 'CHE' followed by 9 digits.");
     }
 
-    BurLocalUnitDto localUnit;
-    try {
-      localUnit = soapSupport.extractResult(call(soapSupport.buildEnvelope(uid)))
-          .orElseThrow(() -> new NotFoundException("Organisation not found in BUR for uid=" + uid));
-    } catch (SoapFaultException | IllegalStateException | ProcessingException e) {
-      throw new ExternalWebServiceException("BUR lookup failed for uid=" + uid + " error=" + e.getMessage(), e);
-    }
+    var localUnit = fetchLocalUnit(uid)
+        .orElseThrow(() -> new NotFoundException("Organisation not found in BUR for uid=" + uid));
 
     if (localUnit.getName() == null && localUnit.getLegalName() == null) {
       throw new NotFoundException("BUR returned no name for uid=" + uid);
@@ -76,12 +71,11 @@ public class BurRegisterService implements BurRegisterServiceApi {
     return burRegisterMapper.toOrganisationDto(localUnit);
   }
 
-  private String call(String envelope) {
-    try (Response response = soapClient.getLocalUnitByUid(envelope)) {
-      return response.readEntity(String.class);
-    } catch (WebApplicationException e) {
-      // SOAP faults come with HTTP 500; parse the body so the fault reason is not lost.
-      return e.getResponse().readEntity(String.class);
+  private Optional<BurLocalUnitDto> fetchLocalUnit(String uid) {
+    try (Response response = soapClient.getLocalUnitByUid(soapSupport.buildEnvelope(uid))) {
+      return soapSupport.extractResult(response.readEntity(String.class));
+    } catch (SoapFaultException | IllegalStateException | ProcessingException e) {
+      throw new ExternalWebServiceException("BUR service error: no valid response", e);
     }
   }
 }

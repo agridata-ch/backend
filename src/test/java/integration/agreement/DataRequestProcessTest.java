@@ -125,7 +125,7 @@ class DataRequestProcessTest {
     // Step 7: Try to update again (should fail)
     updateDataRequestAs(dataRequestId, getDataRequestDtoBuilder().build(), CONSUMER_BLV_1)
         .then()
-        .statusCode(400);
+        .statusCode(409);
 
     // Step 8: As Admin set status to DRAFT
     setStatusAs(dataRequestId, DataRequestStateEnum.DRAFT, ADMIN)

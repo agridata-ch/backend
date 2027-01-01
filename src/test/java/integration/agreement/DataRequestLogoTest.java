@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class DataRequestLogoTest {
 
   @Test
-  void givenDataRequestInReview_whenLogoIsSubmitted_thenReturnBadRequestBeforeDecoding() {
+  void givenDataRequestInReview_whenLogoIsSubmitted_thenReturnConflictBeforeDecoding() {
     String id = createDataRequestAs(getDataRequestDtoBuilder().build(), CONSUMER_BIO_SUISSE).then()
         .statusCode(201).extract().path("id");
     setStatusAs(id, DataRequestStateEnum.IN_REVIEW, CONSUMER_BIO_SUISSE).then().statusCode(200);
@@ -34,27 +34,27 @@ class DataRequestLogoTest {
     // an undecodable file yields the draft error rather than "Unsupported file type", proving the state is checked first
     updateLogo(id, "test-logo-faulty.jpg")
         .then()
-        .statusCode(400)
+        .statusCode(409)
         .body("debugMessage", equalTo("Data request with id " + id + " is not in status draft"));
   }
 
   @Test
-  void givenDataRequestToBeSignedByConsumer_whenLogoIsSubmitted_thenReturnBadRequest() {
+  void givenDataRequestToBeSignedByConsumer_whenLogoIsSubmitted_thenReturnConflict() {
     String id = createReadyForSigningByConsumerDataRequestFor(CONSUMER_BIO_SUISSE).id().toString();
 
     updateLogo(id, "test-logo-95kB.png")
         .then()
-        .statusCode(400)
+        .statusCode(409)
         .body("debugMessage", equalTo("Data request with id " + id + " is not in status draft"));
   }
 
   @Test
-  void givenActivatedDataRequest_whenLogoIsSubmitted_thenReturnBadRequestAndKeepLogo() {
+  void givenActivatedDataRequest_whenLogoIsSubmitted_thenReturnConflictAndKeepLogo() {
     String logoBefore = getLogoAsBioSuisse(DataRequest.BK68.toString());
 
     updateLogo(DataRequest.BK68.toString(), "test-logo-95kB.png")
         .then()
-        .statusCode(400)
+        .statusCode(409)
         .body("debugMessage", equalTo("Data request with id " + DataRequest.BK68 + " is not in status draft"));
 
     assertThat(getLogoAsBioSuisse(DataRequest.BK68.toString())).isEqualTo(logoBefore);

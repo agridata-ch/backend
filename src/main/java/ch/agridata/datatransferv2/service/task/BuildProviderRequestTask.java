@@ -1,11 +1,13 @@
 package ch.agridata.datatransferv2.service.task;
 
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.datatransferv2.service.AgridataContext;
 import ch.agridata.datatransferv2.service.utils.RestClientTemplateParser;
 import ch.agridata.product.api.DataProviderRestClient;
 import ch.agridata.product.api.DataProviderRestClientProviderApi;
 import ch.agridata.product.dto.RestClientIdentifier;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
 import java.net.URLEncoder;
@@ -67,7 +69,7 @@ public class BuildProviderRequestTask implements UnaryOperator<AgridataContext> 
       case "GET" -> () -> client.get(finalPath, headers);
       default -> {
         log.warn("Unsupported REST client method: {}", requestMethod);
-        throw new IllegalArgumentException("Unsupported rest client method: " + requestMethod);
+        throw new TechnicalException("Unsupported rest client method: " + requestMethod);
       }
     };
   }
@@ -84,7 +86,7 @@ public class BuildProviderRequestTask implements UnaryOperator<AgridataContext> 
       String replacement = params.get(key);
       if (replacement == null) {
         log.warn("Template placeholder '{}' not found in request parameters", key);
-        throw new IllegalArgumentException("Parameter '" + key + "' not found in request");
+        throw new ValidationException("Parameter '" + key + "' not found in request");
       }
       usedKeys.add(key);
       m.appendReplacement(sb, Matcher.quoteReplacement(URLEncoder.encode(replacement, StandardCharsets.UTF_8)));

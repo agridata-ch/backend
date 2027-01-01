@@ -2,7 +2,6 @@ package ch.agridata.common.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -12,6 +11,7 @@ import ch.agridata.common.dto.ResourceQueryDto;
 import ch.agridata.common.dto.SupportedLanguage;
 import ch.agridata.common.exceptions.SearchSpecificationException;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -153,7 +153,7 @@ class BaseSearchRepositoryUnitTest {
   void unknownSortKeyIsRejected() {
     var q = query(List.of("createdBy; drop table users"), null, SupportedLanguage.DE);
 
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(ValidationException.class)
         .isThrownBy(() -> repository.searchWithSelect(q, SORTABLE_FIELDS))
         .withMessageContaining("Unsupported sort field");
 
@@ -240,7 +240,7 @@ class BaseSearchRepositoryUnitTest {
   void unknownFilterFieldIsRejected() {
     var q = queryWithFilters(List.of("createdBy:x"));
 
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(ValidationException.class)
         .isThrownBy(() -> repository.searchWithFilters(q))
         .withMessageContaining("Unsupported filter field: createdBy");
 
@@ -252,7 +252,7 @@ class BaseSearchRepositoryUnitTest {
   void invalidFilterValueIsRejected() {
     var q = queryWithFilters(List.of("providerId:not-a-uuid"));
 
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(ValidationException.class)
         .isThrownBy(() -> repository.searchWithFilters(q))
         .withMessageContaining("Invalid filter value");
   }
@@ -263,10 +263,10 @@ class BaseSearchRepositoryUnitTest {
     var withoutSeparator = queryWithFilters(List.of("code"));
     var withoutValue = queryWithFilters(List.of("code: , "));
 
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(ValidationException.class)
         .isThrownBy(() -> repository.searchWithFilters(withoutSeparator))
         .withMessageContaining("Invalid filter");
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(ValidationException.class)
         .isThrownBy(() -> repository.searchWithFilters(withoutValue))
         .withMessageContaining("Filter without value");
   }

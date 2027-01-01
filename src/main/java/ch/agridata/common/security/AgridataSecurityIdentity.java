@@ -3,17 +3,20 @@ package ch.agridata.common.security;
 import static ch.agridata.common.utils.AuthenticationUtil.CONSUMER_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.SUPPORT_ROLE;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.exceptions.UidClaimMissingException;
 import com.fasterxml.uuid.Generators;
 import io.quarkus.oidc.UserInfo;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.ForbiddenException;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 /**
@@ -54,7 +57,7 @@ public class AgridataSecurityIdentity {
     }
     String agateLoginId = getAgateLoginId();
     if (agateLoginId == null) {
-      throw new IllegalStateException("No agateLoginId found");
+      throw new ForbiddenException("No agateLoginId found");
     }
     return Generators.nameBasedGenerator(AGRIDATA_AGATE_LOGIN_NAMESPACE).generate(agateLoginId);
   }
@@ -124,8 +127,8 @@ public class AgridataSecurityIdentity {
   }
 
   public String getMobileNumberOrElseThrow() {
-    return getMobileNumber().orElseThrow(
-        () -> new IllegalStateException("User with agateLoginId " + getAgateLoginId() + " has no mobile number assigned"));
+    return getMobileNumber().filter(StringUtils::isNotBlank).orElseThrow(
+        () -> new InvalidStateException("User with agateLoginId " + getAgateLoginId() + " has no mobile number assigned"));
   }
 
   public Optional<String> getMobileNumber() {
@@ -134,7 +137,7 @@ public class AgridataSecurityIdentity {
 
   public UserInfo getUserInfoOrElseThrow() {
     return getUserInfo().orElseThrow(
-        () -> new IllegalStateException("UserInfo of user with agateLoginId " + getAgateLoginId() + " not found"));
+        () -> new ForbiddenException("UserInfo of user with agateLoginId " + getAgateLoginId() + " not found"));
   }
 
   /**

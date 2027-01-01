@@ -12,13 +12,13 @@ import ch.agridata.agreement.dto.ConsentRequestStateEnum;
 import ch.agridata.agreement.mapper.ConsentRequestMapper;
 import ch.agridata.agreement.persistence.ConsentRequestEntity;
 import ch.agridata.agreement.persistence.ConsentRequestRepository;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.user.api.UserApi;
 import ch.agridata.user.dto.UidDto;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import jakarta.validation.ValidationException;
 import jakarta.ws.rs.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -128,7 +128,7 @@ public class ConsentRequestStateService {
   private void verifyDataRequestAllowsEditing(ConsentRequestEntity consentRequest) {
     var dataRequest = consentRequest.getDataRequest();
     if (!dataRequest.getStateCode().allowsConsentRequestChanges()) {
-      throw new IllegalStateException(
+      throw new InvalidStateException(
           "Data request " + dataRequest.getId() + " must be ACTIVE, PAUSED or TERMINATION_PENDING to edit a consent request.");
     }
   }
@@ -141,7 +141,7 @@ public class ConsentRequestStateService {
         .anyMatch(ConsentRequestEntity::isBurConsentRequest);
 
     if (hasBurConsentRequests) {
-      throw new ValidationException(
+      throw new InvalidStateException(
           "UID consent request " + consentRequest.getId() + " cannot be edited directly while active BUR consent requests exist for uid "
               + consentRequest.getDataProducerUid()
       );
@@ -154,14 +154,14 @@ public class ConsentRequestStateService {
 
     Rule rule = Optional.ofNullable(ALLOWED_TRANSITIONS.get(new Transition(currentState, targetState)))
         .filter(allowedRule -> allowedRule.actors.contains(actor))
-        .orElseThrow(() -> new ValidationException("invalid transition from " + currentState + " to " + targetState + " for " + actor));
+        .orElseThrow(() -> new InvalidStateException("invalid transition from " + currentState + " to " + targetState + " for " + actor));
 
     if (rule.maxAgeSeconds == null || lastStateChangeDate == null) {
       return;
     }
     var lastAcceptableChangeDate = LocalDateTime.now(clock).minusSeconds(rule.maxAgeSeconds);
     if (lastStateChangeDate.isBefore(lastAcceptableChangeDate)) {
-      throw new ValidationException(String.format(
+      throw new InvalidStateException(String.format(
           "unable to transition from %s to %s. LastStateChangeDate '%s' was too long ago. LastAcceptableChangeDate was '%s'",
           currentState,
           targetState,

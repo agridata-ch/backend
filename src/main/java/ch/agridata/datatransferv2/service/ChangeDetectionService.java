@@ -1,6 +1,7 @@
 package ch.agridata.datatransferv2.service;
 
 import ch.agridata.agreement.api.ConsentRequestApi;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.datatransferv2.dto.ProducerIdentifier;
 import ch.agridata.product.api.DataProductApi;
@@ -46,7 +47,7 @@ public class ChangeDetectionService {
     var config = dataProductApi.getProviderConfigurationById(productId);
 
     if (config.restClientChangeDetectionPathTemplate() == null) {
-      throw new IllegalArgumentException("Change detection is not supported for product=" + productId);
+      throw new InvalidStateException("Change detection is not supported for product=" + productId);
     }
 
     return switch (FlowEnum.valueOf(config.flowCode())) {
@@ -56,7 +57,7 @@ public class ChangeDetectionService {
            BUR_BASED_POST_VALIDATION,
            UNBOUND_UID_BASED_POST_VALIDATION,
            UNBOUND_BUR_BASED_POST_VALIDATION ->
-          throw new IllegalArgumentException("Change detection is not supported for product=" + productId);
+          throw new InvalidStateException("Change detection is not supported for product=" + productId);
     };
 
   }

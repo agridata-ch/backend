@@ -3,6 +3,7 @@ package ch.agridata.common.security.actingrole;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.Priority;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -73,7 +74,7 @@ public class ActingRoleResolutionFilter implements ContainerRequestFilter {
 
   private void applyExplicitActingRole(ActingRoleEnum actingRole, EnumSet<ActingRoleEnum> allowedRoles) {
     if (!allowedRoles.contains(actingRole)) {
-      throw new IllegalArgumentException(
+      throw new ValidationException(
           "actingRole=" + actingRole + " is not allowed for this endpoint. Allowed values: " + allowedRoles);
     }
     if (!userHasRole(actingRole)) {
@@ -90,7 +91,7 @@ public class ActingRoleResolutionFilter implements ContainerRequestFilter {
       return;
     }
     if (matchingRoles.size() > 1) {
-      throw new IllegalArgumentException(
+      throw new ValidationException(
           "actingRole query parameter is required because the authenticated user has multiple matching roles. Allowed values: "
               + matchingRoles);
     }
@@ -121,7 +122,7 @@ public class ActingRoleResolutionFilter implements ContainerRequestFilter {
     try {
       return Optional.of(ActingRoleEnum.valueOf(queryParam));
     } catch (IllegalArgumentException e) {
-      throw new IllegalArgumentException("actingRole=" + queryParam + " is not a valid value", e);
+      throw new ValidationException("actingRole=" + queryParam + " is not a valid value", e);
     }
   }
 

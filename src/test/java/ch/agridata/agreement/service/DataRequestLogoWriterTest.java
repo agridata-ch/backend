@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestEntity.DataRequestStateEnum;
 import ch.agridata.agreement.persistence.DataRequestRepository;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.ws.rs.NotFoundException;
 import java.util.Optional;
@@ -57,7 +58,7 @@ class DataRequestLogoWriterTest {
     var entity = givenOwnedDataRequestInState(state);
 
     assertThatThrownBy(() -> writer.store(REQUEST_ID, PNG_BYTES))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageEndingWith("is not in status draft");
     assertThat(entity.getDataConsumerLogo()).isNull();
     assertThat(entity.getDataConsumerLogoType()).isNull();
@@ -69,7 +70,7 @@ class DataRequestLogoWriterTest {
     givenOwnedDataRequestInState(state);
 
     assertThatThrownBy(() -> writer.assertDraftOwnedByCurrentConsumer(REQUEST_ID))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InvalidStateException.class)
         .hasMessageEndingWith("is not in status draft");
   }
 

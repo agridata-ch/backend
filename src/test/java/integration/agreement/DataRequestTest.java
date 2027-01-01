@@ -48,6 +48,7 @@ import ch.agridata.agreement.dto.SignatureTypeEnum;
 import ch.agridata.agreement.persistence.DataRequestDataProductEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
 import ch.agridata.agreement.service.ContractTemplateVersionEnum;
+import ch.agridata.common.dto.ExceptionEnum;
 import integration.auditing.utils.AuditLogTestUtils;
 import integration.testutils.AuthTestUtils;
 import integration.testutils.TestDataIdentifiers;
@@ -158,11 +159,11 @@ class DataRequestTest {
   }
 
   @Test
-  void givenExistingActiveDataRequestAndConsumer_whenDeleteDataRequest_thenReturnBadRequest() {
+  void givenExistingActiveDataRequestAndConsumer_whenDeleteDataRequest_thenReturnConflict() {
     AuthTestUtils.requestAs(CONSUMER_BIO_SUISSE).when()
         .delete(DataRequestController.PATH_V1 + "/" + DataRequest.BK68)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
@@ -300,6 +301,17 @@ class DataRequestTest {
         .body("dataConsumerLegalName", notNullValue());
 
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).isNull();
+  }
+
+  @Test
+  void givenMaximumNumberOfDrafts_whenPost_thenReturnConflict() {
+    for (int i = 0; i < 10; i++) {
+      createDataRequest();
+    }
+
+    createDataRequest().then()
+        .statusCode(409)
+        .body("type", equalTo(ExceptionEnum.DRAFT_LIMIT_EXCEEDED.name()));
   }
 
   @Test
@@ -546,7 +558,7 @@ class DataRequestTest {
   }
 
   @Test
-  void givenValidDraftAndAdmin_whenSubmitStateChange_thenReturnBadRequest() {
+  void givenValidDraftAndAdmin_whenSubmitStateChange_thenReturnConflict() {
     String id = createDataRequest().then()
         .statusCode(201).extract().path("id");
     updateDataRequest(id, getDataRequestDtoBuilder().build())
@@ -555,44 +567,44 @@ class DataRequestTest {
 
     setStatusAs(id, DataRequestStateEnum.IN_REVIEW, ADMIN)
         .then()
-        .statusCode(400);
+        .statusCode(409);
 
     assertThat(auditLogTestUtils.getLatestAuditLogEntry()).isNull();
   }
 
   @Test
-  void givenDataRequestWithSignedContractRevision_whenSubmitSignatureTypeByConsumer_thenReturnBadRequest() {
+  void givenDataRequestWithSignedContractRevision_whenSubmitSignatureTypeByConsumer_thenReturnConflict() {
     DataRequestDto dataRequest = createReadyForSigningByConsumerDataRequestFor(CONSUMER_BLV_1);
     signContractRevision(dataRequest.currentContractRevisionId(), CONSUMER_BLV_1, SignatureSlotCodeEnum.DATA_CONSUMER_01);
     setSignatureType(dataRequest.id(), SignatureTypeEnum.INDIVIDUAL_SIGNATURE, CONSUMER_BLV_1)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
-  void givenDataRequestWithSignedContractRevision_whenSubmitSignatureTypeByProvider_thenReturnBadRequest() {
+  void givenDataRequestWithSignedContractRevision_whenSubmitSignatureTypeByProvider_thenReturnConflict() {
     DataRequestDto dataRequest = createReadyForSigningByProviderDataRequest(CONSUMER_BLV_1, CONSUMER_BLV_2);
     signContractRevision(dataRequest.currentContractRevisionId(), PROVIDER_1, SignatureSlotCodeEnum.DATA_PROVIDER_01);
     setSignatureType(dataRequest.id(), SignatureTypeEnum.INDIVIDUAL_SIGNATURE, PROVIDER_1)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
-  void givenDataRequestInWrongState_whenSubmitSignatureTypeByConsumer_thenReturnBadRequest() {
+  void givenDataRequestInWrongState_whenSubmitSignatureTypeByConsumer_thenReturnConflict() {
     DataRequestDto dataRequest = createDataRequest().as(DataRequestDto.class);
     setSignatureType(dataRequest.id(), SignatureTypeEnum.INDIVIDUAL_SIGNATURE, CONSUMER_BIO_SUISSE)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test
-  void givenDataRequestInWrongState_whenSubmitSignatureTypeByProvider_thenReturnBadRequest() {
+  void givenDataRequestInWrongState_whenSubmitSignatureTypeByProvider_thenReturnConflict() {
     DataRequestDto dataRequest =
         createReadyForActivatingDataRequest(CONSUMER_BLV_1, CONSUMER_BLV_2, PROVIDER_1, PROVIDER_2).as(DataRequestDto.class);
     setSignatureType(dataRequest.id(), SignatureTypeEnum.INDIVIDUAL_SIGNATURE, PROVIDER_1)
         .then()
-        .statusCode(400);
+        .statusCode(409);
   }
 
   @Test

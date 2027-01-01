@@ -1,5 +1,6 @@
 package ch.agridata.product.service;
 
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.ValidationException;
 import java.io.BufferedInputStream;
@@ -60,8 +61,8 @@ public class PdfValidator {
         }
       }
       return true;
-    } catch (IOException _) {
-      throw new ValidationException("Could not read uploaded file for validation");
+    } catch (IOException e) {
+      throw new TechnicalException("Could not read uploaded file for validation", e);
     }
   }
 

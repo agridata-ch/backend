@@ -3,6 +3,7 @@ package ch.agridata.product.service;
 import static ch.agridata.common.utils.AuthenticationUtil.ADMIN_ROLE;
 import static ch.agridata.common.utils.AuthenticationUtil.PROVIDER_ROLE;
 
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.BackgroundTaskRunner;
 import ch.agridata.product.dto.DataProductDocumentMetadataDto;
@@ -19,7 +20,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;
-import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -124,8 +124,7 @@ public class DataProductDocumentService {
   private void verifyDocumentLimit(UUID dataProductId) {
     long count = dataProductDocumentRepository.count("dataProduct.id", dataProductId);
     if (count >= MAX_DOCUMENTS_PER_DATA_PRODUCT) {
-      throw new ValidationException(
-          "A data product can have at most " + MAX_DOCUMENTS_PER_DATA_PRODUCT + " documents");
+      throw new InvalidStateException("A data product can have at most " + MAX_DOCUMENTS_PER_DATA_PRODUCT + " documents");
     }
   }
 
@@ -162,7 +161,7 @@ public class DataProductDocumentService {
         .orElseThrow(() -> new NotFoundException(documentId.toString()));
 
     if (entity.getScanStatus() != DocumentScanStatusEnum.AVAILABLE) {
-      throw new ForbiddenException("Scan status is not AVAILABLE for document " + documentId);
+      throw new InvalidStateException("Scan status is not AVAILABLE for document " + documentId);
     }
 
     byte[] document = dataProductDocumentStorageService.download(entity.getId());

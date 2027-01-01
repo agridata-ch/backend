@@ -7,6 +7,7 @@ import ch.agridata.agreement.persistence.ContractRevisionEntity.SealAttemptState
 import ch.agridata.agreement.persistence.ContractRevisionRepository;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.bit.api.BitSignatureApi;
+import ch.agridata.common.exceptions.InvalidStateException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import ch.agridata.common.security.BackgroundTaskRunner;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -68,11 +69,12 @@ public class ContractRevisionSealService {
       ContractRevisionEntity entity = contractRevisionRepository.findByIdOptional(contractRevisionId)
           .orElseThrow(NotFoundException::new);
       if (isInProgress(entity)) {
-        throw new IllegalStateException("seal process is already running for contractRevisionId=" + contractRevisionId);
+        throw new InvalidStateException("Seal process is already running for contractRevisionId=" + contractRevisionId);
       }
       if (entity.getDataRequest().getStateCode() != DataRequestEntity.DataRequestStateEnum.TO_BE_ACTIVATED) {
-        throw new IllegalStateException(
-            "seal process cannot be started for data request in state=" + entity.getDataRequest().getStateCode());
+        throw new InvalidStateException(
+            "Seal process cannot be started for data request in state=" + entity.getDataRequest().getStateCode()
+        );
       }
       entity.setSealState(SealAttemptState.IN_PROGRESS);
       entity.setSealStartedAt(LocalDateTime.now());

@@ -3,6 +3,7 @@ package ch.agridata.agreement.service;
 import static ch.agridata.common.utils.AuthenticationUtil.CONSUMER_ROLE;
 
 import ch.agridata.common.exceptions.LogoProcessingCapacityExhaustedException;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.ValidationException;
@@ -64,7 +65,7 @@ public class DataRequestLogoService {
   @RolesAllowed(CONSUMER_ROLE)
   public void updateDataRequestLogo(UUID requestId, FileUpload logo) {
     if (logo == null || logo.uploadedFile() == null) {
-      throw new IllegalArgumentException("No file uploaded.");
+      throw new ValidationException("No file uploaded.");
     }
 
     dataRequestLogoWriter.assertDraftOwnedByCurrentConsumer(requestId);
@@ -114,7 +115,7 @@ public class DataRequestLogoService {
         return out.toByteArray();
       }
     } catch (IOException e) {
-      throw new RuntimeException("Failed to read uploaded file", e);
+      throw new TechnicalException("Failed to read uploaded file", e);
     }
   }
 
@@ -198,7 +199,7 @@ public class DataRequestLogoService {
     if (readers.hasNext()) {
       return readers.next();
     } else {
-      throw new IllegalStateException("No ImageIO reader available for type: " + sniffedType);
+      throw new TechnicalException("No ImageIO reader available for type: " + sniffedType);
     }
   }
 
@@ -215,11 +216,11 @@ public class DataRequestLogoService {
     try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       boolean ok = ImageIO.write(normalized, "png", out);
       if (!ok) {
-        throw new RuntimeException("Failed to write PNG");
+        throw new TechnicalException("Failed to write PNG");
       }
       return out.toByteArray();
     } catch (IOException e) {
-      throw new RuntimeException("Failed to write PNG", e);
+      throw new TechnicalException("Failed to write PNG", e);
     }
   }
 
