@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import ch.agridata.agreement.persistence.ConsentRequestEntity;
 import ch.agridata.agreement.persistence.ConsentRequestRepository;
 import ch.agridata.agreement.persistence.DataRequestEntity;
+import ch.agridata.common.exceptions.TechnicalException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -81,7 +82,7 @@ class ConsentRequestSyncServiceTest {
     when(consentRequestRepository.findAndLockUidBasedByDataRequestIdAndDataProducerUid(DATA_REQUEST_ID, UID))
         .thenReturn(Optional.empty());
 
-    assertThatThrownBy(this::sync).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(this::sync).isInstanceOf(TechnicalException.class);
     verify(auditingService, never()).logConsentRequestStateSynced(any());
   }
 

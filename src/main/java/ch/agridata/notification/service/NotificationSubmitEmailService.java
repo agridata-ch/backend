@@ -3,6 +3,7 @@ package ch.agridata.notification.service;
 import ch.agridata.aws.api.EmailApi;
 import ch.agridata.common.dto.SupportedLanguage;
 import ch.agridata.common.dto.TranslationDto;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.notification.dto.ResolvedNotificationTextsDto;
 import ch.agridata.notification.persistence.NotificationChannelCodeEnum;
 import ch.agridata.notification.persistence.NotificationDispatchEntity;
@@ -101,11 +102,11 @@ public class NotificationSubmitEmailService {
   void loadEmailTemplate() {
     try (InputStream in = openTemplateResource()) {
       if (in == null) {
-        throw new IllegalStateException("Email template not found on classpath: " + EMAIL_TEMPLATE_PATH);
+        throw new TechnicalException("Email template not found on classpath: " + EMAIL_TEMPLATE_PATH);
       }
       emailHtmlTemplate = new String(in.readAllBytes(), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new IllegalStateException("Failed to load email template: " + EMAIL_TEMPLATE_PATH, e);
+      throw new TechnicalException("Failed to load email template: " + EMAIL_TEMPLATE_PATH, e);
     }
   }
 

@@ -1,6 +1,7 @@
 package ch.agridata.common.utils;
 
 import ch.agridata.common.exceptions.RichTextParseException;
+import ch.agridata.common.exceptions.TechnicalException;
 import java.io.StringReader;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -93,7 +94,7 @@ public class RichTextHtmlParser {
       factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
       return factory.newDocumentBuilder();
     } catch (ParserConfigurationException e) {
-      throw new IllegalStateException("Failed to configure secure XML parser for rich text", e);
+      throw new TechnicalException("Failed to configure secure XML parser for rich text", e);
     }
   }
 }

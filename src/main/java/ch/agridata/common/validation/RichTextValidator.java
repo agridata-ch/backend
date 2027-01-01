@@ -1,5 +1,6 @@
 package ch.agridata.common.validation;
 
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.lang.reflect.InvocationTargetException;
@@ -66,7 +67,7 @@ public class RichTextValidator implements ConstraintValidator<RichText, Record> 
     try {
       return component.getAccessor().invoke(value);
     } catch (IllegalAccessException | InvocationTargetException e) {
-      throw new IllegalStateException("Cannot read record component " + component.getName(), e);
+      throw new TechnicalException("Cannot read record component " + component.getName(), e);
     }
   }
 }

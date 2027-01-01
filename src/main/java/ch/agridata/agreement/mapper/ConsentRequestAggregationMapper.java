@@ -6,6 +6,7 @@ import ch.agridata.agreement.dto.ConsentRequestAggregationSummaryDto;
 import ch.agridata.agreement.dto.DataRequestDto;
 import ch.agridata.agreement.dto.DataRequestSummaryDto;
 import ch.agridata.agreement.persistence.ConsentRequestEntity;
+import ch.agridata.common.exceptions.TechnicalException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
@@ -117,6 +118,6 @@ public interface ConsentRequestAggregationMapper {
       return ConsentRequestAggregationStateEnum.PARTIALLY_GRANTED;
     }
 
-    throw new IllegalStateException("Unhandled state combination: " + counts);
+    throw new TechnicalException("Unhandled state combination: " + counts);
   }
 }

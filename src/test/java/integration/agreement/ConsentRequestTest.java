@@ -272,7 +272,7 @@ class ConsentRequestTest {
   @Test
   void givenUnauthorizedUid_whenOpenConsentRequests_thenNoConsentRequestIsCreated() throws JsonProcessingException {
     putConsentRequests(UG75.uuid(), List.of(Uid.CHE102000001.name(), Uid.CHE101000001.name()))
-        .then().statusCode(400);
+        .then().statusCode(403);
 
     // The whole call fails, the authorized UID must not be persisted either
     assertThat(consentRequestRowsOfProducerB(UG75.uuid())).isEmpty();

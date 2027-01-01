@@ -1,6 +1,7 @@
 package ch.agridata.agreement.service;
 
 import ch.agridata.agreement.dto.ContractRevisionPdfDto;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.xml.bind.JAXBContext;
@@ -65,7 +66,7 @@ public class ContractRevisionFopConfig {
           .build();
 
     } catch (Exception e) {
-      throw new IllegalStateException("Failed to initialize FopFactory", e);
+      throw new TechnicalException("Failed to initialize FopFactory", e);
     }
   }
 
@@ -86,7 +87,7 @@ public class ContractRevisionFopConfig {
 
       try (InputStream resourceStream = classLoader.getResourceAsStream("pdf/" + resource)) {
         if (resourceStream == null) {
-          throw new IllegalStateException("Missing PDF resource: pdf/" + resource);
+          throw new TechnicalException("Missing PDF resource: pdf/" + resource);
         }
 
         Files.copy(resourceStream, target, StandardCopyOption.REPLACE_EXISTING);
@@ -101,7 +102,7 @@ public class ContractRevisionFopConfig {
       throws ConfigurationException, IOException {
     try (InputStream fopConfigStream = classLoader.getResourceAsStream(FOP_CONFIG_RESOURCE)) {
       if (fopConfigStream == null) {
-        throw new IllegalStateException("Missing resource: " + FOP_CONFIG_RESOURCE);
+        throw new TechnicalException("Missing resource: " + FOP_CONFIG_RESOURCE);
       }
 
       return new DefaultConfigurationBuilder().build(fopConfigStream);

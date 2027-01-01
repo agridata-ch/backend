@@ -8,6 +8,7 @@ import static ch.agridata.agreement.persistence.ConsentRequestEntity.StateEnum.W
 
 import ch.agridata.agreement.persistence.ConsentRequestEntity;
 import ch.agridata.agreement.persistence.ConsentRequestRepository;
+import ch.agridata.common.exceptions.TechnicalException;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +37,8 @@ public class ConsentRequestSyncService {
   public Optional<ConsentRequestEntity.StateEnum> syncUidConsentRequestStateWithBurConsentRequests(UUID dataRequestId, String uid) {
     var uidConsentRequest = consentRequestRepository.findAndLockUidBasedByDataRequestIdAndDataProducerUid(dataRequestId, uid)
         .orElseThrow(
-            () -> new IllegalStateException("no uid consent request found for dataRequestId=" + dataRequestId + " and uid=" + uid));
+            () -> new TechnicalException("no uid consent request found for dataRequestId=" + dataRequestId + " and uid=" + uid)
+        );
 
     var burConsentRequests = consentRequestRepository.findActiveByDataRequestIdAndDataProducerUid(dataRequestId, uid)
         .stream()

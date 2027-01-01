@@ -10,6 +10,7 @@ import ch.agridata.common.dto.PageResponseDto;
 import ch.agridata.common.dto.ResourceQueryDto;
 import ch.agridata.common.exceptions.AgbVersionAlreadyExistsException;
 import ch.agridata.common.exceptions.AgbVersionNotNewerException;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.user.dto.AgbRevisionCreateDto;
 import ch.agridata.user.dto.AgbRevisionDto;
 import ch.agridata.user.dto.AgbRevisionSummaryDto;
@@ -47,7 +48,7 @@ public class AgbRevisionService {
 
   public AgbRevisionDto getCurrentRevision() {
     return agbRevisionMapper.toDto(agbRevisionRepository.findValidRevisionAt(LocalDateTime.now(clock))
-        .orElseThrow(() -> new IllegalStateException("No AGB revision is currently valid"))
+        .orElseThrow(() -> new TechnicalException("No AGB revision is currently valid"))
     );
   }
 

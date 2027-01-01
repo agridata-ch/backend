@@ -10,6 +10,7 @@ import ch.agridata.agreement.persistence.ContractRevisionEntity;
 import ch.agridata.agreement.persistence.ContractRevisionRepository;
 import ch.agridata.agreement.persistence.DataRequestEntity;
 import ch.agridata.agreement.persistence.DataRequestRepository;
+import ch.agridata.common.exceptions.TechnicalException;
 import ch.agridata.common.security.AgridataSecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -91,7 +92,7 @@ public class DataRequestSignatureTypeMutationService {
 
     var contractRevision = contractRevisionRepository
         .findByIdOptional(dataRequest.getCurrentContractRevisionId())
-        .orElseThrow(() -> new IllegalStateException("ContractRevision " + dataRequest.getCurrentContractRevisionId() + " does not exist"));
+        .orElseThrow(() -> new TechnicalException("ContractRevision " + dataRequest.getCurrentContractRevisionId() + " does not exist"));
 
     verifyNoSignatureApplied(contractRevision, signatureUserId1Getter);
 

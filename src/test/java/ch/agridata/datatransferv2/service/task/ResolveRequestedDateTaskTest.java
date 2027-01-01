@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ResolveRequestedDateTaskTest {
@@ -72,6 +73,16 @@ class ResolveRequestedDateTaskTest {
     assertThatThrownBy(() -> task.apply(context))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Invalid range");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"date,2026-13-01", "dateTo,01.03.2026", "dateTimeFrom,2026-03-01"})
+  void givenMalformedDate_whenApply_thenIllegalArgumentExceptionNamesParameter(String parameter, String value) {
+    var context = createContextWithParams(Map.of(parameter, value));
+
+    assertThatThrownBy(() -> task.apply(context))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Invalid value for parameter '" + parameter + "': " + value);
   }
 
   private AgridataContext createContextWithParams(Map<String, String> params) {
